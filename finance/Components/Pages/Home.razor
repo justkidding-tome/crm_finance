@@ -1,0 +1,994 @@
+﻿@page "/home"
+@using System.Globalization
+@inject IJSRuntime JSRuntime
+
+<div class="dashboard-container">
+    <!-- Header Section -->
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div class="header-title">
+                <h1>Financial Dashboard</h1>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-primary" @onclick="ExportToCSV" title="Export to CSV">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2z" />
+                    <path d="M11 3L5.5 8.5l1.42 1.41L11 5.83V15h2V5.83l4.08 4.08L18.5 8.5 12 2z" />
+                </svg>
+                Export CSV
+            </button>
+            <button class="btn btn-primary" @onclick="PrintReport" title="Print Report">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
+                </svg>
+                Print Report
+            </button>
+        </div>
+    </header>
+
+    <!-- KPI Section -->
+    <section class="kpi-section">
+        <div class="kpi-grid">
+            <div class="kpi-card revenue">
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.87 0 .53-.39 1.39-2.1 1.39-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z" />
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <h3>Total Revenue</h3>
+                    <div class="kpi-value">@TotalRevenue.ToString("C0")</div>
+                    <div class="kpi-trend positive">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z" />
+                        </svg>
+                        12.5% increase
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card loans">
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z" />
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <h3>Active Loans</h3>
+                    <div class="kpi-value">@ActiveLoans</div>
+                    <div class="kpi-trend positive">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z" />
+                        </svg>
+                        3 new this week
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card overdue">
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z" />
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <h3>Overdue Accounts</h3>
+                    <div class="kpi-value">@OverdueAccounts</div>
+                    <div class="kpi-trend negative">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M16 18l2.29-2.29-4.88-4.88-4 4L2 7.41 3.41 6l6 6 4-4 6.3 6.29L22 12v6z" />
+                        </svg>
+                        5 require attention
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-card customers">
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.64 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                    </svg>
+                </div>
+                <div class="kpi-content">
+                    <h3>Total Customers</h3>
+                    <div class="kpi-value">@TotalCustomers</div>
+                    <div class="kpi-trend positive">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z" />
+                        </svg>
+                        45 new this quarter
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="charts-section">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3>Revenue Trend</h3>
+                <select @onchange="OnChartPeriodChange" class="chart-select">
+                    <option value="week">This Week</option>
+                    <option value="month" selected>This Month</option>
+                    <option value="quarter">This Quarter</option>
+                    <option value="year">This Year</option>
+                </select>
+            </div>
+            <div class="chart-content">
+                <div class="bar-chart">
+                    @foreach (var data in RevenueChartData)
+                    {
+                        <div class="bar-item">
+                            <div class="bar-container">
+                                <div class="bar" style="height: @(data.Height)%; background: @data.Color;"></div>
+                                <div class="bar-value">@data.Value</div>
+                            </div>
+                            <span class="bar-label">@data.Label</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tables Section -->
+    <section class="tables-section">
+        <div class="table-card full-width">
+            <div class="table-header">
+                <h3>Customer Revenue Summary</h3>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Total Loaned</th>
+                            <th>Total Paid</th>
+                            <th>Outstanding</th>
+                            <th>Progress</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var customer in RevenueSummaryData)
+                        {
+                            <tr>
+                                <td class="customer-name">
+                                    @customer.CustomerName
+                                </td>
+                                <td>@customer.TotalLoaned</td>
+                                <td class="text-success">@customer.TotalPaid</td>
+                                <td class="text-danger">@customer.Outstanding</td>
+                                <td>
+                                    <div class="progress-container">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: @customer.PaymentPercentage%; background: @GetProgressColor(customer.PaymentPercentage);"></div>
+                                        </div>
+                                        <span class="progress-text">@customer.PaymentPercentage%</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="status-badge @GetStatusClass(customer.Status)">@customer.Status</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-card full-width">
+            <div class="table-header">
+                <h3>Overdue Accounts</h3>
+            </div>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Loan Amount</th>
+                            <th>Outstanding</th>
+                            <th>Days Overdue</th>
+                            <th>Last Payment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var account in OverdueAccountsData)
+                        {
+                            <tr class="@(account.DaysOverdue > 15 ? "high-risk" : "")">
+                                <td class="customer-name">
+                                    @account.CustomerName
+                                </td>
+                                <td>@account.LoanAmount</td>
+                                <td class="text-danger">@account.Outstanding</td>
+                                <td>
+                                    <span class="overdue-badge @(account.DaysOverdue > 15 ? "high" : "medium")">
+                                        @account.DaysOverdue days
+                                    </span>
+                                </td>
+                                <td>@account.LastPayment</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+<style>
+    .dashboard-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 30px;
+        background: white;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .header-content {
+        flex: 1;
+    }
+
+    .header-title h1 {
+        margin: 0 0 8px 0;
+        font-size: 28px;
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .header-subtitle {
+        margin: 0;
+        color: #64748b;
+        font-size: 16px;
+    }
+
+    .header-stats {
+        margin-top: 12px;
+    }
+
+    .stat-badge {
+        display: inline-flex;
+        flex-direction: column;
+        background: #f1f5f9;
+        padding: 8px 12px;
+        border-radius: 8px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+
+    .stat-value {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #3b82f6, #2563eb);
+        color: white;
+        border: 1px solid #2563eb;
+    }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.4);
+        }
+
+    .btn svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+
+    .kpi-section {
+        margin-bottom: 30px;
+    }
+
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+    }
+
+    .kpi-card {
+        background: white;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid transparent;
+    }
+
+        .kpi-card:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: #e2e8f0;
+        }
+
+    .kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .kpi-card.revenue .kpi-icon {
+        background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+        color: #10b981;
+    }
+
+    .kpi-card.loans .kpi-icon {
+        background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+        color: #3b82f6;
+    }
+
+    .kpi-card.overdue .kpi-icon {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #ef4444;
+    }
+
+    .kpi-card.customers .kpi-icon {
+        background: linear-gradient(135deg, #f3e8ff, #e9d5ff);
+        color: #8b5cf6;
+    }
+
+    .kpi-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .kpi-content {
+        flex: 1;
+    }
+
+        .kpi-content h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+    .kpi-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 8px;
+    }
+
+    .kpi-trend {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 6px 10px;
+        border-radius: 8px;
+    }
+
+        .kpi-trend.positive {
+            background: #dcfce7;
+            color: #10b981;
+        }
+
+        .kpi-trend.negative {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        .kpi-trend svg {
+            width: 16px;
+            height: 16px;
+        }
+
+    .charts-section {
+        display: block;
+        margin-bottom: 30px;
+    }
+
+    .chart-card {
+        background: white;
+        padding: 24px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+        .chart-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+        .chart-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+    .chart-select {
+        padding: 8px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        background: white;
+        color: #374151;
+        cursor: pointer;
+        transition: border-color 0.2s ease;
+    }
+
+        .chart-select:hover {
+            border-color: #9ca3af;
+        }
+
+    .bar-chart {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        height: 200px;
+        gap: 12px;
+    }
+
+    .bar-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+    }
+
+    .bar-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: flex-end;
+    }
+
+    .bar {
+        width: 36px;
+        border-radius: 6px 6px 0 0;
+        transition: all 0.3s ease;
+        min-height: 4px;
+        cursor: pointer;
+    }
+
+        .bar:hover {
+            opacity: 0.8;
+            transform: scale(1.05);
+        }
+
+    .bar-value {
+        font-size: 12px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+    }
+
+    .bar-label {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 8px;
+        font-weight: 500;
+    }
+
+    .tables-section {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .table-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+
+        .table-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .table-card.full-width {
+            width: 100%;
+        }
+
+    .table-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 24px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f8fafc;
+    }
+
+        .table-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+    }
+
+        .data-table th {
+            background: #f8fafc;
+            padding: 16px 20px;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .data-table tr:hover {
+            background: #f8fafc;
+        }
+
+    .customer-name {
+        font-weight: 600;
+        color: #1e293b;
+    }
+
+    .progress-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 120px;
+    }
+
+    .progress-bar {
+        flex: 1;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        overflow: hidden;
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .progress-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .progress-text {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        min-width: 35px;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-active {
+        background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+        color: #065f46;
+        border: 1px solid #bbf7d0;
+    }
+
+    .status-completed {
+        background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+    }
+
+    .status-warning {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
+
+    .status-overdue {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
+    .overdue-badge {
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+        .overdue-badge.medium {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .overdue-badge.high {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+    .text-success {
+        color: #10b981;
+        font-weight: 600;
+    }
+
+    .text-danger {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    .high-risk {
+        background: #fef2f2 !important;
+        border-left: 4px solid #ef4444;
+    }
+
+        .high-risk:hover {
+            background: #fecaca !important;
+        }
+
+    @@media (max-width: 1200px) {
+        .charts-section {
+            display: block;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .dashboard-container {
+            padding: 12px;
+        }
+
+        .dashboard-header {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .header-actions {
+            width: 100%;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .kpi-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 140px;
+            justify-content: center;
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+        }
+    }
+
+    /* Print Styles */
+    @@media print {
+        .dashboard-container {
+            background: white !important;
+            padding: 0 !important;
+            max-width: none !important;
+        }
+
+        .dashboard-header {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+            margin-bottom: 20px !important;
+            padding: 20px !important;
+        }
+
+        .header-actions {
+            display: none !important;
+        }
+
+        .header-subtitle {
+            display: none !important;
+        }
+
+        .kpi-card {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+            break-inside: avoid;
+        }
+
+            .kpi-card:hover {
+                transform: none !important;
+            }
+
+        .chart-card {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+            break-inside: avoid;
+            margin-bottom: 20px !important;
+        }
+
+        .chart-select {
+            display: none !important;
+        }
+
+        .table-card {
+            box-shadow: none !important;
+            border: 1px solid #e2e8f0 !important;
+            break-inside: avoid;
+            margin-bottom: 20px !important;
+        }
+
+            .table-card:hover {
+                box-shadow: none !important;
+            }
+
+        .data-table tr:hover {
+            background: transparent !important;
+        }
+
+        .bar:hover {
+            transform: none !important;
+        }
+        /* Hide non-essential elements for print */
+        .kpi-trend,
+        .chart-select,
+        .action-buttons,
+        .header-subtitle {
+            display: none !important;
+        }
+        /* Ensure good contrast for printing */
+        .kpi-value,
+        .bar-value,
+        .customer-name,
+        .table-header h3,
+        .chart-header h3 {
+            color: #000 !important;
+        }
+        /* Simplify progress bars for print */
+        .progress-fill {
+            box-shadow: none !important;
+        }
+        /* Ensure tables print well */
+        .data-table th,
+        .data-table td {
+            border: 1px solid #ddd !important;
+            padding: 8px 12px !important;
+        }
+
+        .data-table th {
+            background: #f5f5f5 !important;
+        }
+    }
+</style>
+
+@code {
+    private decimal TotalRevenue = 85420.50m;
+    private int ActiveLoans = 24;
+    private int OverdueAccounts = 5;
+    private int TotalCustomers = 156;
+    private string SelectedChartPeriod = "month";
+
+    private List<RevenueSummary> RevenueSummaryData = new();
+    private List<OverdueAccount> OverdueAccountsData = new();
+    private List<ChartData> RevenueChartData = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+        GenerateChartData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        // Simulate API call delay
+        await Task.Delay(500);
+
+        RevenueSummaryData = new List<RevenueSummary>
+        {
+            new() { CustomerName = "John Smith", TotalLoaned = "₱50,000", TotalPaid = "₱35,000", Outstanding = "₱15,000", PaymentPercentage = 70, Status = "Active" },
+            new() { CustomerName = "Jane Doe", TotalLoaned = "₱75,000", TotalPaid = "₱60,000", Outstanding = "₱15,000", PaymentPercentage = 80, Status = "Active" },
+            new() { CustomerName = "Bob Johnson", TotalLoaned = "₱30,000", TotalPaid = "₱30,000", Outstanding = "₱0", PaymentPercentage = 100, Status = "Completed" },
+            new() { CustomerName = "Alice Williams", TotalLoaned = "₱45,000", TotalPaid = "₱15,000", Outstanding = "₱30,000", PaymentPercentage = 33, Status = "At Risk" },
+            new() { CustomerName = "Charlie Brown", TotalLoaned = "₱60,000", TotalPaid = "₱45,000", Outstanding = "₱15,000", PaymentPercentage = 75, Status = "Active" },
+            new() { CustomerName = "Diana Prince", TotalLoaned = "₱85,000", TotalPaid = "₱70,000", Outstanding = "₱15,000", PaymentPercentage = 82, Status = "Active" }
+        };
+
+        OverdueAccountsData = new List<OverdueAccount>
+        {
+            new() { CustomerName = "Alice Williams", LoanAmount = "₱45,000", Outstanding = "₱30,000", DaysOverdue = 15, LastPayment = "2024-12-01" },
+            new() { CustomerName = "Tom Wilson", LoanAmount = "₱35,000", Outstanding = "₱22,000", DaysOverdue = 8, LastPayment = "2024-12-15" },
+            new() { CustomerName = "Emma Davis", LoanAmount = "₱50,000", Outstanding = "₱28,000", DaysOverdue = 22, LastPayment = "2024-11-20" },
+            new() { CustomerName = "Michael Taylor", LoanAmount = "₱40,000", Outstanding = "₱15,000", DaysOverdue = 5, LastPayment = "2024-12-20" }
+        };
+    }
+
+    private void GenerateChartData()
+    {
+        RevenueChartData = new List<ChartData>
+        {
+            new() { Label = "Mon", Value = "₱12.4K", Height = 65, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Tue", Value = "₱15.2K", Height = 80, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Wed", Value = "₱8.7K", Height = 45, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Thu", Value = "₱14.1K", Height = 75, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Fri", Value = "₱18.9K", Height = 95, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Sat", Value = "₱11.3K", Height = 60, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" },
+            new() { Label = "Sun", Value = "₱9.8K", Height = 52, Color = "linear-gradient(180deg, #3b82f6, #1d4ed8)" }
+        };
+    }
+
+    private string GetStatusClass(string status) => status.ToLower() switch
+    {
+        "active" => "status-active",
+        "completed" => "status-completed",
+        "at risk" => "status-warning",
+        "overdue" => "status-overdue",
+        _ => "status-warning"
+    };
+
+    private string GetProgressColor(int percentage) => percentage switch
+    {
+        >= 90 => "#10b981",
+        >= 70 => "#3b82f6",
+        >= 50 => "#f59e0b",
+        _ => "#ef4444"
+    };
+
+    private void OnChartPeriodChange(ChangeEventArgs e)
+    {
+        SelectedChartPeriod = e.Value?.ToString() ?? "month";
+        GenerateChartData();
+    }
+
+    private async Task ExportToCSV()
+    {
+        try
+        {
+            // Create CSV content for revenue summary
+            var csvContent = "Customer,Total Loaned,Total Paid,Outstanding,Payment Percentage,Status\n";
+
+            foreach (var customer in RevenueSummaryData)
+            {
+                csvContent += $"{customer.CustomerName},{customer.TotalLoaned},{customer.TotalPaid},{customer.Outstanding},{customer.PaymentPercentage}%,{customer.Status}\n";
+            }
+
+            // Create and trigger download
+            var fileName = $"financial-dashboard-export-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+            await JSRuntime.InvokeVoidAsync("downloadFile", fileName, "text/csv", csvContent);
+
+            Console.WriteLine("CSV exported successfully");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error exporting CSV: {ex.Message}");
+        }
+    }
+
+    private async Task PrintReport()
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("window.print");
+            Console.WriteLine("Print dialog opened");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error printing: {ex.Message}");
+        }
+    }
+
+    private class RevenueSummary
+    {
+        public string CustomerName { get; set; } = string.Empty;
+        public string TotalLoaned { get; set; } = string.Empty;
+        public string TotalPaid { get; set; } = string.Empty;
+        public string Outstanding { get; set; } = string.Empty;
+        public int PaymentPercentage { get; set; }
+        public string Status { get; set; } = string.Empty;
+    }
+
+    private class OverdueAccount
+    {
+        public string CustomerName { get; set; } = string.Empty;
+        public string LoanAmount { get; set; } = string.Empty;
+        public string Outstanding { get; set; } = string.Empty;
+        public int DaysOverdue { get; set; }
+        public string LastPayment { get; set; } = string.Empty;
+    }
+
+    private class ChartData
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Value { get; set; } = string.Empty;
+        public int Height { get; set; }
+        public string Color { get; set; } = string.Empty;
+    }
+}

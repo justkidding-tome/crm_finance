@@ -1,0 +1,115 @@
+@inherits LayoutComponentBase
+
+<div class="dashboard-page-container">
+    <div class="dashboard-navbar-wrapper">
+        <NavMenu />
+    </div>
+
+    <main class="dashboard-main-content">
+        <article class="dashboard-body-content">
+            @Body
+        </article>
+    </main>
+</div>
+
+<style>
+    .dashboard-page-container {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        width: 100%;
+        background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 50%, #0f3a4f 100%);
+    }
+
+    .dashboard-navbar-wrapper {
+        flex-shrink: 0;
+        width: 100%;
+    }
+
+    .dashboard-main-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .dashboard-body-content {
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Desktop Layout */
+    @@media (min-width: 641px) {
+        .dashboard-page-container {
+            flex-direction: row;
+        }
+
+        .dashboard-navbar-wrapper {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            z-index: 1000;
+            flex-shrink: 0;
+        }
+
+        .dashboard-main-content {
+            margin-left: 280px;
+            margin-top: 0;
+            width: calc(100% - 280px);
+            height: 100vh;
+        }
+
+        .dashboard-body-content {
+            padding: 0;
+        }
+    }
+
+    /* Mobile Layout */
+    @@media (max-width: 640px) {
+        .dashboard-page-container {
+            flex-direction: column;
+        }
+
+        .dashboard-navbar-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 1001;
+        }
+
+        .dashboard-main-content {
+            margin-top: 3.75rem;
+            width: 100%;
+            height: calc(100vh - 3.75rem);
+        }
+
+        .dashboard-body-content {
+            padding: 0;
+        }
+    }
+
+    .dashboard-main-content::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .dashboard-main-content::-webkit-scrollbar-track {
+        background: rgba(96, 165, 250, 0.1);
+    }
+
+    .dashboard-main-content::-webkit-scrollbar-thumb {
+        background: rgba(96, 165, 250, 0.4);
+        border-radius: 4px;
+    }
+
+    .dashboard-main-content::-webkit-scrollbar-thumb:hover {
+        background: rgba(96, 165, 250, 0.6);
+    }
+</style>
