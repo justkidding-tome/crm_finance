@@ -1,0 +1,891 @@
+@* Pages/CustomerManagement.razor *@
+@page "/customer"
+@using Microsoft.AspNetCore.Components
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Customer Management</PageTitle>
+
+<div class="customer-management">
+    <!-- Header Section -->
+    <div class="header-section">
+        <div class="header-content">
+            <h2>Customer Management</h2>
+        </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-section">
+        <div class="stat-card">
+            <div class="stat-icon total-customers">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <h3>@TotalCustomers</h3>
+                <p>Total Customers</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon active-customers">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div class="stat-info">
+                <h3>@ActiveCustomers</h3>
+                <p>Active Customers</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon new-customers">
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <div class="stat-info">
+                <h3>@NewCustomers</h3>
+                <p>New This Month</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search, Filter and Add Customer Section -->
+    <div class="search-filter-add-section">
+        <div class="search-filter-container">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search customers"
+                       class="search-input" @bind="SearchTerm" @oninput="HandleSearch" />
+                @if (!string.IsNullOrEmpty(SearchTerm))
+                {
+                    <button class="clear-search" @onclick="ClearSearch" type="button">
+                        <i class="fas fa-times"></i>
+                    </button>
+                }
+            </div>
+            <div class="filter-controls">
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select class="form-select" @bind="StatusFilter">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Archived">Archived</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Sort By</label>
+                    <select class="form-select" @bind="SortBy">
+                        <option value="name">Name</option>
+                        <option value="email">Email</option>
+                        <option value="city">City</option>
+                        <option value="recent">Recent</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="add-customer-container">
+            <button class="btn btn-primary add-customer-btn" @onclick="AddCustomer" type="button">
+                <i class="fas fa-plus"></i> Add Customer
+            </button>
+        </div>
+    </div>
+
+    <!-- Customers Table -->
+    <div class="table-container">
+        @if (FilteredCustomers.Any())
+        {
+            <table class="customers-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Contact Information</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var customer in FilteredCustomers)
+                    {
+                        <tr>
+                            <td>
+                                <div class="customer-name">
+                                    <div>
+                                        <strong>@customer.Name</strong>
+                                        <div class="customer-id">ID: @customer.Id</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="contact-info">
+                                    <div class="contact-item">
+                                        <i class="fas fa-envelope"></i>
+                                        <span>@customer.Email</span>
+                                    </div>
+                                    <div class="contact-item">
+                                        <i class="fas fa-phone"></i>
+                                        <span>@(string.IsNullOrEmpty(customer.Phone) ? "No phone" : customer.Phone)</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="location-info">
+                                    @if (!string.IsNullOrEmpty(customer.City))
+                                    {
+                                        <div class="location-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            <span>@customer.City, @customer.State</span>
+                                        </div>
+                                        <div class="text-muted">@customer.ZipCode</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-muted">No address</div>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <span class="status-badge @customer.Status.ToLower()">@customer.Status</span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-sm btn-outline" title="View Details" @onclick="(() => ViewCustomer(customer))">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline" title="Edit Customer" @onclick="(() => EditCustomer(customer))">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline btn-warning" title="Archive Customer" @onclick="(() => ShowArchiveConfirmation(customer))">
+                                        <i class="fas fa-archive"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-users empty-icon"></i>
+                <h3>No customers found</h3>
+                <p>@(string.IsNullOrEmpty(SearchTerm) ? "Get started by adding your first customer." : "Try adjusting your search or filter criteria.")</p>
+                @if (string.IsNullOrEmpty(SearchTerm))
+                {
+                    <button class="btn btn-primary" @onclick="AddCustomer" type="button">
+                        <i class="fas fa-plus"></i> Add Customer
+                    </button>
+                }
+                else
+                {
+                    <button class="btn btn-outline" @onclick="ClearSearch" type="button">
+                        Clear Search
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- Pagination -->
+    @if (FilteredCustomers.Any() && TotalPages > 1)
+    {
+        <div class="pagination">
+            <button class="btn btn-outline" @onclick="PreviousPage" disabled="@(CurrentPage == 1)" type="button">
+                <i class="fas fa-chevron-left"></i> Previous
+            </button>
+            <span class="page-info">Page @CurrentPage of @TotalPages</span>
+            <button class="btn btn-outline" @onclick="NextPage" disabled="@(CurrentPage == TotalPages)" type="button">
+                Next <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    }
+
+    <!-- Archive Confirmation Modal -->
+    @if (showArchiveModal)
+    {
+        <div class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Archive Customer</h3>
+                    <button class="btn btn-sm btn-outline" @onclick="CloseArchiveModal" type="button">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to archive customer <strong>@customerToArchive?.Name</strong> (ID: @customerToArchive?.Id)?</p>
+                    <p class="text-warning">Archived customers will be moved to the archives and can be restored later.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" @onclick="CloseArchiveModal" type="button">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                    <button class="btn btn-warning" @onclick="ConfirmArchive" type="button">
+                        <i class="fas fa-archive"></i> Archive
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .customer-management {
+        padding: 24px;
+        background: #f8f9fa;
+        min-height: 100vh;
+        position: relative;
+    }
+
+    .header-section {
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .header-content h2 {
+        color: #2c3e50;
+        margin: 0 0 4px 0;
+        font-weight: 700;
+        font-size: 1.75rem;
+    }
+
+    .subtitle {
+        color: #6c757d;
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    .stats-section {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .stat-card {
+        display: flex;
+        align-items: center;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 16px;
+        font-size: 1.5rem;
+        color: white;
+    }
+
+    .total-customers {
+        background: linear-gradient(135deg, #4e73df, #2e59d9);
+    }
+
+    .active-customers {
+        background: linear-gradient(135deg, #1cc88a, #17a673);
+    }
+
+    .new-customers {
+        background: linear-gradient(135deg, #36b9cc, #2c9faf);
+    }
+
+    .stat-info h3 {
+        margin: 0 0 4px 0;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2c3e50;
+    }
+
+    .stat-info p {
+        margin: 0;
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    /* Updated Search, Filter and Add Section */
+    .search-filter-add-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .search-filter-container {
+        display: flex;
+        gap: 16px;
+        align-items: flex-end;
+        flex: 1;
+        flex-wrap: wrap;
+    }
+
+    .add-customer-container {
+        flex-shrink: 0;
+    }
+
+    .search-box {
+        position: relative;
+        flex: 1;
+        min-width: 300px;
+        max-width: 400px;
+    }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+            z-index: 1;
+        }
+
+    .search-input {
+        width: 100%;
+        padding: 12px 16px 12px 40px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        background: white;
+        transition: all 0.3s ease;
+        position: relative;
+        height: 44px;
+        box-sizing: border-box;
+    }
+
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+        }
+
+    .clear-search {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #6c757d;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+    }
+
+        .clear-search:hover {
+            background: #f8f9fa;
+            color: #495057;
+        }
+
+    .filter-controls {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+        .filter-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #495057;
+        }
+
+    .form-select {
+        padding: 10px 16px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        background: white;
+        cursor: pointer;
+        min-width: 140px;
+        height: 44px;
+        box-sizing: border-box;
+    }
+
+    .add-customer-btn {
+        height: 44px;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .table-container {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+
+    .customers-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .customers-table th {
+            background: #f8f9fa;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            font-size: 14px;
+        }
+
+        .customers-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: top;
+        }
+
+        .customers-table tr:hover {
+            background: #f8f9fa;
+        }
+
+    .customer-name {
+        display: flex;
+        align-items: center;
+    }
+
+    .customer-id {
+        font-size: 12px;
+        color: #6c757d;
+        margin-top: 2px;
+    }
+
+    .contact-item, .location-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+        .contact-item i, .location-item i {
+            width: 16px;
+            color: #6c757d;
+        }
+
+    .text-muted {
+        color: #6c757d;
+        font-size: 12px;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+        .status-badge.active {
+            color: #2e7d32;
+        }
+
+        .status-badge.inactive {
+            color: #c62828;
+        }
+
+        .status-badge.archived {
+            color: #ef6c00;
+        }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        font-weight: 500;
+        min-width: 36px;
+    }
+
+    .btn-primary {
+        background: #007bff;
+        color: white;
+        box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
+    }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+    .btn-outline {
+        background: transparent;
+        border: 1px solid #dee2e6;
+        color: #495057;
+    }
+
+        .btn-outline:hover {
+            background: #f8f9fa;
+            border-color: #007bff;
+            color: #007bff;
+        }
+
+    .btn-warning {
+        background: #ffc107;
+        color: #212529;
+        border: 1px solid #ffc107;
+    }
+
+        .btn-warning:hover {
+            background: #e0a800;
+            border-color: #e0a800;
+        }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+        border: 1px solid #dc3545;
+    }
+
+        .btn-danger:hover {
+            background: #c82333;
+            border-color: #c82333;
+        }
+
+    .btn-sm {
+        padding: 6px 8px;
+        font-size: 12px;
+        min-width: 32px;
+        height: 32px;
+    }
+
+    .empty-state {
+        padding: 60px 20px;
+        text-align: center;
+        color: #6c757d;
+    }
+
+    .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 16px;
+        color: #dee2e6;
+    }
+
+    .empty-state h3 {
+        margin: 0 0 8px 0;
+        color: #495057;
+    }
+
+    .empty-state p {
+        margin: 0 0 20px 0;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 16px;
+        margin-top: 20px;
+    }
+
+    .page-info {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        max-width: 500px;
+        width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px 24px 0 24px;
+    }
+
+        .modal-header h3 {
+            margin: 0;
+            color: #2c3e50;
+        }
+
+    .modal-body {
+        padding: 20px 24px;
+    }
+
+        .modal-body p {
+            margin: 0 0 12px 0;
+        }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        padding: 0 24px 20px 24px;
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 768px) {
+        .customer-management {
+            padding: 16px;
+        }
+
+        .search-filter-add-section {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 16px;
+        }
+
+        .search-filter-container {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .search-box {
+            min-width: auto;
+            max-width: none;
+        }
+
+        .filter-controls {
+            flex-direction: column;
+        }
+
+        .add-customer-container {
+            align-self: flex-start;
+        }
+
+        .stats-section {
+            grid-template-columns: 1fr;
+        }
+
+        .customers-table {
+            display: block;
+            overflow-x: auto;
+        }
+
+        .action-buttons {
+            flex-direction: row;
+            justify-content: center;
+        }
+
+            .action-buttons .btn {
+                min-width: 32px;
+                padding: 6px;
+            }
+
+        .pagination {
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-content {
+            margin: 20px;
+            max-width: none;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .action-buttons {
+            flex-direction: column;
+            gap: 4px;
+        }
+
+            .action-buttons .btn {
+                width: 100%;
+                justify-content: center;
+            }
+    }
+</style>
+
+@code {
+    public class CustomerModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string City { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string ZipCode { get; set; } = string.Empty;
+        public string Status { get; set; } = "Active";
+    }
+
+    // Sample data with funny Filipino names and locations
+    private List<CustomerModel> customers = new List<CustomerModel>
+    {
+        new CustomerModel { Id = 1001, Name = "Juan Tamad", Email = "juan.tamad@email.com", Phone = "(632) 123-4567", City = "Antipolo", State = "Rizal", ZipCode = "1870", Status = "Active" },
+        new CustomerModel { Id = 1002, Name = "Maria Makiling", Email = "maria.makiling@email.com", Phone = "(632) 987-6543", City = "Los Baños", State = "Laguna", ZipCode = "4030", Status = "Active" },
+        new CustomerModel { Id = 1003, Name = "Pedro Penduko", Email = "pedro.penduko@email.com", Phone = "(632) 456-7890", City = "Marikina", State = "Metro Manila", ZipCode = "1800", Status = "Active" },
+        new CustomerModel { Id = 1004, Name = "Darna D. Darna", Email = "darna@email.com", Phone = "", City = "", State = "", ZipCode = "", Status = "Inactive" },
+        new CustomerModel { Id = 1005, Name = "Cardo Dalisay", Email = "cardo.dalisay@email.com", Phone = "(632) 234-5678", City = "Tondo", State = "Manila", ZipCode = "1012", Status = "Active" },
+        new CustomerModel { Id = 1006, Name = "Lola Nidora", Email = "lola.nidora@email.com", Phone = "(632) 876-5432", City = "Quezon City", State = "Metro Manila", ZipCode = "1100", Status = "Archived" },
+        new CustomerModel { Id = 1007, Name = "Pepito Manaloto", Email = "pepito.manaloto@email.com", Phone = "(632) 345-6789", City = "Bulacan", State = "Bulacan", ZipCode = "3000", Status = "Active" },
+        new CustomerModel { Id = 1008, Name = "ZsaZsa Padilla", Email = "zsazsa.padilla@email.com", Phone = "(632) 567-8901", City = "Makati", State = "Metro Manila", ZipCode = "1200", Status = "Inactive" },
+        new CustomerModel { Id = 1009, Name = "Mang Kepweng", Email = "mang.kepweng@email.com", Phone = "(632) 678-9012", City = "Pampanga", State = "Pampanga", ZipCode = "2000", Status = "Active" },
+        new CustomerModel { Id = 1010, Name = "Inday Badiday", Email = "inday.badiday@email.com", Phone = "(632) 789-0123", City = "Pasig", State = "Metro Manila", ZipCode = "1600", Status = "Archived" }
+    };
+
+    // State variables
+    private string SearchTerm = string.Empty;
+    private string StatusFilter = string.Empty;
+    private string SortBy = "name";
+    private int CurrentPage = 1;
+    private int PageSize = 5;
+    private bool showArchiveModal = false;
+    private CustomerModel? customerToArchive = null;
+
+    // Computed properties
+    private int TotalCustomers => customers.Count;
+    private int ActiveCustomers => customers.Count(c => c.Status == "Active");
+    private int NewCustomers => 2;
+
+    private IEnumerable<CustomerModel> FilteredCustomers
+    {
+        get
+        {
+            var filtered = customers.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(SearchTerm))
+            {
+                filtered = filtered.Where(c =>
+                    c.Name.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Email.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Id.ToString().Contains(SearchTerm));
+            }
+
+            if (!string.IsNullOrEmpty(StatusFilter))
+            {
+                filtered = filtered.Where(c => c.Status == StatusFilter);
+            }
+
+            filtered = SortBy switch
+            {
+                "email" => filtered.OrderBy(c => c.Email),
+                "city" => filtered.OrderBy(c => c.City),
+                "recent" => filtered.OrderByDescending(c => c.Id),
+                _ => filtered.OrderBy(c => c.Name),
+            };
+
+            return filtered.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
+        }
+    }
+
+    private int TotalPages => (int)Math.Ceiling((double)customers.Count / PageSize);
+
+    // Methods
+    private void HandleSearch(ChangeEventArgs e)
+    {
+        SearchTerm = e.Value?.ToString() ?? string.Empty;
+        CurrentPage = 1;
+    }
+
+    private void ClearSearch()
+    {
+        SearchTerm = string.Empty;
+        CurrentPage = 1;
+    }
+
+    private void PreviousPage()
+    {
+        if (CurrentPage > 1) CurrentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (CurrentPage < TotalPages) CurrentPage++;
+    }
+
+    private async Task AddCustomer()
+    {
+        await JSRuntime.InvokeVoidAsync("console.log", "Add customer clicked");
+    }
+
+    private async Task ViewCustomer(CustomerModel customer)
+    {
+        await JSRuntime.InvokeVoidAsync("console.log", $"View customer: {customer.Name} (ID: {customer.Id})");
+    }
+
+    private async Task EditCustomer(CustomerModel customer)
+    {
+        await JSRuntime.InvokeVoidAsync("console.log", $"Edit customer: {customer.Name} (ID: {customer.Id})");
+    }
+
+    private void ShowArchiveConfirmation(CustomerModel customer)
+    {
+        customerToArchive = customer;
+        showArchiveModal = true;
+    }
+
+    private void CloseArchiveModal()
+    {
+        showArchiveModal = false;
+        customerToArchive = null;
+    }
+
+    private async Task ConfirmArchive()
+    {
+        if (customerToArchive != null)
+        {
+            customerToArchive.Status = "Archived";
+            await JSRuntime.InvokeVoidAsync("console.log", $"Archived customer: {customerToArchive.Name} (ID: {customerToArchive.Id})");
+            await JSRuntime.InvokeVoidAsync("alert", $"Customer {customerToArchive.Name} has been archived successfully.");
+        }
+        CloseArchiveModal();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                if (!document.querySelector('link[href*=""font-awesome""]')) {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css';
+                    document.head.appendChild(link);
+                }
+            ");
+        }
+    }
+}
