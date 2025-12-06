@@ -1,0 +1,514 @@
+﻿@page "/revenue-overdue"
+@using System.Globalization
+@using System.Text
+@using finance.Components
+@inject IJSRuntime JSRuntime
+
+<div class="dashboard-container">
+    <!-- Top Header with Title and User Profile -->
+    <div class="top-header">
+        <div class="header-left">
+            <h1 class="header-title">
+                @if (activeTab == "revenue")
+                {
+                    <span>Customer Revenue Summary</span>
+                }
+                else if (activeTab == "overdue")
+                {
+                    <span>Overdue Accounts</span>
+                }
+                else
+                {
+                    <span>Revenue & Overdue</span>
+                }
+            </h1>
+        </div>
+
+        <div class="user-profile-section">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <p class="user-name">Admin User</p>
+                <p class="user-role">Administrator</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Section with Tabs -->
+    <section class="tables-section" id="printable-content">
+        <!-- Tabs Navigation -->
+        <div class="tabs-container">
+            <div class="tabs-nav">
+                <button class="tab-btn @(activeTab == "revenue" ? "active" : "")" 
+                        @onclick="@(() => SetActiveTab("revenue"))">
+                    <span class="tab-icon">📊</span>
+                    <span class="tab-label">Customer Revenue Summary</span>
+                </button>
+                <button class="tab-btn @(activeTab == "overdue" ? "active" : "")" 
+                        @onclick="@(() => SetActiveTab("overdue"))">
+                    <span class="tab-icon">⚠️</span>
+                    <span class="tab-label">Overdue Accounts</span>
+                    @if (OverdueAccountsData.Count > 0)
+                    {
+                        <span class="tab-badge">@OverdueAccountsData.Count</span>
+                    }
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tabs-content">
+            <!-- Revenue Tab -->
+            @if (activeTab == "revenue")
+            {
+                <div class="table-card tab-panel active">
+                    <!-- Search and Filter for Revenue Table -->
+                    <SearchFilterBar @ref="revenueFilterBar"
+                                     SearchPlaceholder="Search by customer name..."
+                                     SearchTerm="@revenueSearchTerm"
+                                     OnSearchTermChanged="@OnRevenueSearchChanged"
+                                     SelectedFilters="@revenueFilters"
+                                     OnFilterChanged="@OnRevenueFilterChanged"
+                                     FilterOptions="@revenueFilterOptions"
+                                     ResultsCount="@GetFilteredRevenueData().Count"
+                                     ShowResultsInfo="true">
+                        <ActionButtons>
+                            <button class="action-btn print-btn" @onclick="@(() => ExportRevenueTableToPDF())" disabled="@isExporting">
+                                <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                <span class="btn-text">@(isExporting ? "Exporting..." : "Export PDF")</span>
+                            </button>
+
+                            <button class="action-btn print-btn" @onclick="@(() => PrintRevenueTable())" disabled="@isPrinting">
+                                <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                     <polyline points="6 9 6 2 18 2 18 9" />
+                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                    <rect x="6" y="14" width="12" height="8" />
+                                </svg>
+                                <span class="btn-text">@(isPrinting ? "Printing..." : "Print")</span>
+                            </button>
+                        </ActionButtons>
+                    </SearchFilterBar>
+
+                    <div class="table-container">
+                        <table class="data-table" id="revenue-table">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Total Loaned</th>
+                                    <th>Total Paid</th>
+                                    <th>Outstanding</th>
+                                    <th>Progress</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var customer in GetFilteredRevenueData())
+                                {
+                                    <tr class="@(customer.PaymentPercentage >= 90 ? "high-performance" : customer.PaymentPercentage >= 70 ? "good-performance" : "at-risk")">
+                                        <td class="customer-name">@customer.CustomerName</td>
+                                        <td class="amount">@customer.TotalLoaned</td>
+                                        <td class="amount">@customer.TotalPaid</td>
+                                        <td class="amount">@customer.Outstanding</td>
+                                        <td>
+                                            <div class="progress-container">
+                                                <div class="progress-bar">
+                                                    <div class="progress-fill" style="width: @customer.PaymentPercentage%; background: @GetProgressColor(customer.PaymentPercentage);"></div>
+                                                </div>
+                                                <span class="progress-text">@customer.PaymentPercentage%</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="status-container">
+                                                <span class="status-badge-circle @GetStatusClass(customer.Status)" title="@customer.Status"></span>
+                                                <span class="status-text">@customer.Status</span>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <!-- Overdue Tab -->
+            @if (activeTab == "overdue")
+            {
+                <div class="table-card tab-panel active">
+                    <!-- Search and Filter for Overdue Table -->
+                    <SearchFilterBar @ref="overdueFilterBar"
+                                    SearchPlaceholder="Search by customer name..."
+                                    SearchTerm="@overdueSearchTerm"
+                                    OnSearchTermChanged="@OnOverdueSearchChanged"
+                                    SelectedFilters="@overdueFilters"
+                                    OnFilterChanged="@OnOverdueFilterChanged"
+                                    FilterOptions="@overdueFilterOptions"
+                                    ResultsCount="@GetFilteredOverdueData().Count"
+                                    ShowResultsInfo="true">
+                        <ActionButtons>
+                            <button class="action-btn print-btn" @onclick="@(() => ExportOverdueTableToPDF())" disabled="@isExporting">
+                                <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                <span class="btn-text">@(isExporting ? "Exporting..." : "Export PDF")</span>
+                            </button>
+
+                            <button class="action-btn print-btn" @onclick="@(() => PrintOverdueTable())" disabled="@isPrinting">
+                                <svg class="btn-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 6 2 18 2 18 9" />
+                                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                                    <rect x="6" y="14" width="12" height="8" />
+                                </svg>
+                                <span class="btn-text">@(isPrinting ? "Printing..." : "Print")</span>
+                            </button>
+                        </ActionButtons>
+                    </SearchFilterBar>
+
+                    <div class="table-container">
+                        <table class="data-table" id="overdue-table">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Loan Amount</th>
+                                    <th>Outstanding</th>
+                                    <th>Days Overdue</th>
+                                    <th>Last Payment</th>
+                                    <th>Projected Overdue Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var account in GetFilteredOverdueData())
+                                {
+                                    <tr class="@(account.DaysOverdue > 15 ? "high-risk" : account.DaysOverdue > 7 ? "medium-risk" : "low-risk")">
+                                        <td class="customer-name">@account.CustomerName</td>
+                                        <td class="amount">@account.LoanAmount</td>
+                                        <td class="amount">@account.Outstanding</td>
+                                        <td>
+                                            <span class="overdue-badge @(account.DaysOverdue > 15 ? "high" : "medium")">
+                                                @account.DaysOverdue days
+                                            </span>
+                                        </td>
+                                        <td class="date-cell">@account.LastPayment.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <span class="projected-date @GetProjectedOverdueClass(account.ProjectedOverdueDate)">
+                                                @account.ProjectedOverdueDate.ToString("MMM dd, yyyy")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    private SearchFilterBar<string> revenueFilterBar;
+    private SearchFilterBar<string> overdueFilterBar;
+    
+    private string revenueSearchTerm = string.Empty;
+    private Dictionary<string, string> revenueFilters = new();
+    private List<SearchFilterBar<string>.FilterOption> revenueFilterOptions = new();
+
+    private string overdueSearchTerm = string.Empty;
+    private Dictionary<string, string> overdueFilters = new();
+    private List<SearchFilterBar<string>.FilterOption> overdueFilterOptions = new();
+
+    private List<RevenueSummary> RevenueSummaryData = new();
+    private List<OverdueAccount> OverdueAccountsData = new();
+    private bool isExporting = false;
+    private bool isPrinting = false;
+    private string activeTab = "revenue";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(500);
+        LoadDashboardData();
+        InitializeFilterOptions();
+    }
+
+    private void SetActiveTab(string tabName)
+    {
+        activeTab = tabName;
+        StateHasChanged();
+    }
+
+    private void InitializeFilterOptions()
+    {
+        // Revenue table filters
+        revenueFilterOptions = new List<SearchFilterBar<string>.FilterOption>
+        {
+            new SearchFilterBar<string>.FilterOption
+            {
+                Key = "status",
+                Label = "",
+                Options = new Dictionary<string, string>
+                {
+                    { "Active", "Active" },
+                    { "Completed", "Completed" },
+                    { "At Risk", "At Risk" }
+                }
+            }
+        };
+
+        // Overdue table filters
+        overdueFilterOptions = new List<SearchFilterBar<string>.FilterOption>
+        {
+            new SearchFilterBar<string>.FilterOption
+            {
+                Key = "overdueLevel",
+                Label = "",
+                Options = new Dictionary<string, string>
+                {
+                    { "high", "High (>15 days)" },
+                    { "medium", "Medium (7-15 days)" },
+                    { "low", "Low (<7 days)" }
+                }
+            }
+        };
+    }
+
+    private void LoadDashboardData()
+    {
+        RevenueSummaryData = new List<RevenueSummary>
+        {
+            new() { CustomerName = "John Smith", TotalLoaned = "₱50,000", TotalPaid = "₱35,000", Outstanding = "₱15,000", PaymentPercentage = 70, Status = "Active" },
+            new() { CustomerName = "Jane Doe", TotalLoaned = "₱75,000", TotalPaid = "₱60,000", Outstanding = "₱15,000", PaymentPercentage = 80, Status = "Active" },
+            new() { CustomerName = "Bob Johnson", TotalLoaned = "₱30,000", TotalPaid = "₱30,000", Outstanding = "₱0", PaymentPercentage = 100, Status = "Completed" },
+            new() { CustomerName = "Alice Williams", TotalLoaned = "₱45,000", TotalPaid = "₱15,000", Outstanding = "₱30,000", PaymentPercentage = 33, Status = "At Risk" },
+            new() { CustomerName = "Charlie Brown", TotalLoaned = "₱60,000", TotalPaid = "₱45,000", Outstanding = "₱15,000", PaymentPercentage = 75, Status = "Active" },
+            new() { CustomerName = "Diana Prince", TotalLoaned = "₱85,000", TotalPaid = "₱70,000", Outstanding = "₱15,000", PaymentPercentage = 82, Status = "Active" }
+        };
+
+        OverdueAccountsData = new List<OverdueAccount>
+        {
+            new() { CustomerName = "Alice Williams", LoanAmount = "₱45,000", Outstanding = "₱30,000", DaysOverdue = 15, LastPayment = DateTime.Parse("2024-12-01"), ProjectedOverdueDate = CalculateProjectedOverdueDate(15) },
+            new() { CustomerName = "Tom Wilson", LoanAmount = "₱35,000", Outstanding = "₱22,000", DaysOverdue = 8, LastPayment = DateTime.Parse("2024-12-15"), ProjectedOverdueDate = CalculateProjectedOverdueDate(8) },
+            new() { CustomerName = "Emma Davis", LoanAmount = "₱50,000", Outstanding = "₱28,000", DaysOverdue = 22, LastPayment = DateTime.Parse("2024-11-20"), ProjectedOverdueDate = CalculateProjectedOverdueDate(22) },
+            new() { CustomerName = "Michael Taylor", LoanAmount = "₱40,000", Outstanding = "₱15,000", DaysOverdue = 5, LastPayment = DateTime.Parse("2024-12-20"), ProjectedOverdueDate = CalculateProjectedOverdueDate(5) }
+        };
+    }
+
+    private List<RevenueSummary> GetFilteredRevenueData()
+    {
+        var filtered = RevenueSummaryData.AsEnumerable();
+
+        // Apply search
+        if (!string.IsNullOrEmpty(revenueSearchTerm))
+        {
+            filtered = filtered.Where(x => x.CustomerName.Contains(revenueSearchTerm, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Apply status filter
+        if (revenueFilters.ContainsKey("status") && !string.IsNullOrEmpty(revenueFilters["status"]))
+        {
+            filtered = filtered.Where(x => x.Status == revenueFilters["status"]);
+        }
+
+        return filtered.ToList();
+    }
+
+    private List<OverdueAccount> GetFilteredOverdueData()
+    {
+        var filtered = OverdueAccountsData.AsEnumerable();
+
+        // Apply search
+        if (!string.IsNullOrEmpty(overdueSearchTerm))
+        {
+            filtered = filtered.Where(x => x.CustomerName.Contains(overdueSearchTerm, StringComparison.OrdinalIgnoreCase));
+        }
+
+        // Apply overdue level filter
+        if (overdueFilters.ContainsKey("overdueLevel") && !string.IsNullOrEmpty(overdueFilters["overdueLevel"]))
+        {
+            var level = overdueFilters["overdueLevel"];
+            filtered = level switch
+            {
+                "high" => filtered.Where(x => x.DaysOverdue > 15),
+                "medium" => filtered.Where(x => x.DaysOverdue >= 7 && x.DaysOverdue <= 15),
+                "low" => filtered.Where(x => x.DaysOverdue < 7),
+                _ => filtered
+            };
+        }
+
+        return filtered.ToList();
+    }
+
+    private async Task OnRevenueSearchChanged(string searchTerm)
+    {
+        revenueSearchTerm = searchTerm;
+        StateHasChanged();
+    }
+
+    private async Task OnRevenueFilterChanged((string FilterKey, string FilterValue) filter)
+    {
+        StateHasChanged();
+    }
+
+    private async Task OnOverdueSearchChanged(string searchTerm)
+    {
+        overdueSearchTerm = searchTerm;
+        StateHasChanged();
+    }
+
+    private async Task OnOverdueFilterChanged((string FilterKey, string FilterValue) filter)
+    {
+        StateHasChanged();
+    }
+
+    private async Task ExportRevenueTableToPDF()
+    {
+        if (isExporting) return;
+
+        isExporting = true;
+        try
+        {
+            bool success = await JSRuntime.InvokeAsync<bool>("generatePDFFromElement", "revenue-table", "Revenue_Summary_Report.pdf");
+            
+            if (!success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to generate PDF. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error exporting PDF: {ex.Message}");
+        }
+        finally
+        {
+            isExporting = false;
+        }
+    }
+
+    private async Task ExportOverdueTableToPDF()
+    {
+        if (isExporting) return;
+
+        isExporting = true;
+        try
+        {
+            bool success = await JSRuntime.InvokeAsync<bool>("generatePDFFromElement", "overdue-table", "Overdue_Accounts_Report.pdf");
+            
+            if (!success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to generate PDF. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error exporting PDF: {ex.Message}");
+        }
+        finally
+        {
+            isExporting = false;
+        }
+    }
+
+    private async Task PrintRevenueTable()
+    {
+        if (isPrinting) return;
+
+        isPrinting = true;
+        try
+        {
+            bool success = await JSRuntime.InvokeAsync<bool>("printElement", "revenue-table");
+            
+            if (!success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to open print dialog. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error printing: {ex.Message}");
+        }
+        finally
+        {
+            isPrinting = false;
+        }
+    }
+
+    private async Task PrintOverdueTable()
+    {
+        if (isPrinting) return;
+
+        isPrinting = true;
+        try
+        {
+            bool success = await JSRuntime.InvokeAsync<bool>("printElement", "overdue-table");
+            
+            if (!success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to open print dialog. Please try again.");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error printing: {ex.Message}");
+        }
+        finally
+        {
+            isPrinting = false;
+        }
+    }
+
+    private DateTime CalculateProjectedOverdueDate(int daysOverdue)
+    {
+        var today = DateTime.Now;
+        var daysSinceOverdue = daysOverdue;
+        var paymentCycleDays = 30;
+        var daysUntilNextDue = paymentCycleDays - daysSinceOverdue;
+        return today.AddDays(daysUntilNextDue > 0 ? daysUntilNextDue : 0);
+    }
+
+    private string GetStatusClass(string status) => status.ToLower() switch
+    {
+        "active" => "status-active",
+        "completed" => "status-completed",
+        "at risk" => "status-warning",
+        "overdue" => "status-overdue",
+        _ => "status-warning"
+    };
+
+    private string GetProgressColor(int percentage) => percentage switch
+    {
+        >= 90 => "#10b981",
+        >= 70 => "#3b82f6",
+        >= 50 => "#f59e0b",
+        _ => "#ef4444"
+    };
+
+    private string GetProjectedOverdueClass(DateTime projectedDate)
+    {
+        var daysUntilOverdue = (projectedDate - DateTime.Now).Days;
+        return daysUntilOverdue <= 7 ? "critical" : daysUntilOverdue <= 14 ? "warning" : "normal";
+    }
+
+    private class RevenueSummary
+    {
+        public string CustomerName { get; set; } = string.Empty;
+        public string TotalLoaned { get; set; } = string.Empty;
+        public string TotalPaid { get; set; } = string.Empty;
+        public string Outstanding { get; set; } = string.Empty;
+        public int PaymentPercentage { get; set; }
+        public string Status { get; set; } = string.Empty;
+    }
+
+    private class OverdueAccount
+    {
+        public string CustomerName { get; set; } = string.Empty;
+        public string LoanAmount { get; set; } = string.Empty;
+        public string Outstanding { get; set; } = string.Empty;
+        public int DaysOverdue { get; set; }
+        public DateTime LastPayment { get; set; }
+        public DateTime ProjectedOverdueDate { get; set; }
+    }
+}

@@ -1,0 +1,214 @@
+/* ========== CORRELATION CARD STYLES ========== */
+.correlation-card {
+    background: white;
+    border: 1px solid #e8ecf1;
+    border-radius: 16px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.correlation-card:hover {
+    border-color: #d4dce6;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.correlation-card .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 1.5rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.correlation-card .card-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+    flex: 1;
+    min-width: 150px;
+    letter-spacing: -0.01em;
+}
+
+.strength-badge {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border-radius: 24px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    background: linear-gradient(135deg, #dbeafe 0%, #cffafe 100%);
+    color: #0369a1;
+}
+
+.correlation-card .card-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    flex: 1;
+}
+
+.correlation-value-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.correlation-number {
+    font-size: 2.5rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.correlation-number.very-strong {
+    color: #0369a1;
+}
+
+.correlation-number.strong {
+    color: #3b82f6;
+}
+
+.correlation-number.moderate {
+    color: #78716c;
+}
+
+.correlation-number.weak {
+    color: #a8a29e;
+}
+
+.correlation-trend {
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 0.5rem 1rem;
+    border-radius: 10px;
+    letter-spacing: 0.02em;
+}
+
+.correlation-trend.positive {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+}
+
+.correlation-trend.negative {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+}
+
+.correlation-description {
+    flex: 1;
+}
+
+.correlation-description p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #64748b;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+}
+
+.correlation-bar {
+    width: 100%;
+    height: 8px;
+    background: linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 0.5rem;
+}
+
+.bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+    background: linear-gradient(90deg, #0369a1 0%, #3b82f6 100%);
+}
+
+/* ========== RESPONSIVE DESIGN ========== */
+@media (max-width: 768px) {
+    .correlation-card .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1.25rem;
+    }
+
+    .correlation-card .card-title {
+        font-size: 1rem;
+    }
+
+    .correlation-value-section {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    .correlation-number {
+        font-size: 2rem;
+    }
+
+    .correlation-card .card-body {
+        padding: 1.25rem;
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .correlation-card {
+        border-radius: 12px;
+    }
+
+    .correlation-card .card-header {
+        padding: 1rem;
+        gap: 0.75rem;
+    }
+
+    .correlation-card .card-title {
+        font-size: 0.95rem;
+    }
+
+    .strength-badge {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.7rem;
+    }
+
+    .correlation-card .card-body {
+        padding: 1rem;
+        gap: 0.75rem;
+    }
+
+    .correlation-number {
+        font-size: 1.75rem;
+    }
+
+    .correlation-trend {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+    }
+
+    .correlation-description p {
+        font-size: 0.85rem;
+    }
+
+    .correlation-bar {
+        height: 6px;
+    }
+}
+
+/* ========== REPORTS PAGE ONLY ========== */
+/* Ensure correlation cards with values are only displayed in Reports context */
+.correlation-card .correlation-number {
+    display: block;
+}
+
+.correlation-card .correlation-value-section {
+    display: flex;
+}

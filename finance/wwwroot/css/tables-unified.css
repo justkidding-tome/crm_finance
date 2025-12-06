@@ -1,0 +1,644 @@
+/* ===================================================================
+   UNIFIED TABLE STYLES
+   Apply consistent styling across all pages
+   =================================================================== */
+
+/* Base Table Styles */
+.data-table,
+.table,
+.customers-table,
+.payment-list {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 0;
+    color: var(--gray-700);
+    font-size: var(--font-size-sm);
+}
+
+/* Table Header */
+.data-table th,
+.table th,
+.customers-table th {
+    background: linear-gradient(135deg, var(--gray-100), var(--gray-50));
+    padding: 1.125rem 1.5rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    border-bottom: 2px solid var(--gray-300);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Table Data */
+.data-table td,
+.table td,
+.customers-table td {
+    padding: 1.125rem 1.5rem;
+    border-bottom: 1px solid var(--gray-100);
+    font-size: var(--font-size-sm);
+    vertical-align: middle;
+    color: var(--gray-700);
+}
+
+/* Table Row Hover */
+.data-table tbody tr:hover,
+.table tbody tr:hover,
+.customers-table tbody tr:hover {
+    background: var(--gray-50);
+    transition: background-color var(--transition-fast);
+}
+
+.data-table tbody tr,
+.table tbody tr,
+.customers-table tbody tr {
+    transition: all var(--transition-fast);
+}
+
+/* Table Card Wrapper */
+.table-card,
+.card {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: all var(--transition-base);
+    border: 1px solid var(--gray-200);
+    margin-bottom: 1.5rem;
+}
+
+.table-card:hover,
+.card:hover {
+    box-shadow: var(--shadow-lg);
+    border-color: var(--gray-300);
+}
+
+/* Table Header (Card Header) */
+.table-header,
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 2px solid var(--gray-100);
+    background: linear-gradient(135deg, var(--gray-50) 0%, white 100%);
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.table-header h3,
+.card-header h5 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--gray-900);
+}
+
+/* Table Container */
+.table-container {
+    overflow-x: auto;
+}
+
+/* Responsive Table */
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Status Badge Styles - Unified */
+.status-badge,
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.875rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 6px;
+    white-space: nowrap;
+    position: relative;
+    border: 1px solid var(--gray-300);
+    background: transparent;
+    color: var(--gray-900);
+}
+
+.status-badge::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-right: 0.25rem;
+}
+
+.bg-success,
+.status-completed {
+    background: transparent;
+    color: var(--gray-900);
+    border-color: var(--gray-300);
+}
+
+.bg-success::before,
+.status-completed::before {
+    background-color: #3b82f6;
+}
+
+.bg-warning,
+.status-pending {
+    background: transparent;
+    color: var(--gray-900);
+    border-color: var(--gray-300);
+}
+
+.bg-warning::before,
+.status-pending::before {
+    background-color: #f59e0b;
+}
+
+.bg-danger,
+.status-failed {
+    background: transparent;
+    color: var(--gray-900);
+    border-color: var(--gray-300);
+}
+
+.bg-danger::before,
+.status-failed::before {
+    background-color: #ef4444;
+}
+
+.bg-secondary {
+    background: transparent;
+    color: var(--gray-900);
+    border-color: var(--gray-300);
+}
+
+.bg-secondary::before {
+    background-color: #6b7280;
+}
+
+/* Progress Bar */
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 120px;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--gray-200);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: all var(--transition-base);
+    box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+}
+
+.progress-text {
+    font-size: 0.775rem;
+    font-weight: 700;
+    color: var(--gray-600);
+    min-width: 40px;
+    text-align: right;
+}
+
+/* Status Container with Circle and Text */
+.status-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.status-badge-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-badge-circle.status-active {
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+}
+
+.status-badge-circle.status-completed {
+    background: #3b82f6;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
+}
+
+.status-badge-circle.status-warning {
+    background: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
+}
+
+.status-badge-circle.status-overdue {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.3);
+}
+
+.status-text {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--gray-900);
+    letter-spacing: 0.3px;
+}
+
+/* Empty State */
+.empty-state,
+.no-payments {
+    text-align: center;
+    padding: 4rem 1.5rem;
+    color: var(--gray-500);
+}
+
+.empty-state i,
+.empty-icon {
+    font-size: 3rem;
+    color: var(--gray-300);
+    margin-bottom: 1rem;
+    display: block;
+    opacity: 0.6;
+}
+
+.empty-state h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    margin: 1rem 0 0.5rem;
+}
+
+.empty-state p {
+    color: var(--gray-500);
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+}
+
+/* Pagination */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+    border-top: 1px solid var(--gray-200);
+    flex-wrap: wrap;
+    background: var(--gray-50);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.page-info {
+    color: var(--gray-600);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+/* Button Styles */
+.btn {
+    padding: 0.5rem 0.75rem;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    font-weight: 600;
+    min-width: 36px;
+    white-space: nowrap;
+}
+
+.btn-primary {
+    background-color: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--primary-dark);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background-color: var(--gray-500);
+    color: white;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background-color: var(--gray-600);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1.5px solid var(--gray-300);
+    color: var(--gray-600);
+    transition: all var(--transition-fast);
+}
+
+.btn-outline:hover:not(:disabled) {
+    background: var(--gray-50);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-outline:disabled {
+    background: var(--gray-50);
+    border-color: var(--gray-200);
+    color: var(--gray-400);
+    cursor: not-allowed;
+}
+
+.btn-sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+}
+
+.btn-success {
+    background-color: var(--success);
+    color: white;
+}
+
+.btn-success:hover:not(:disabled) {
+    background-color: #059669;
+}
+
+.btn-danger {
+    background-color: var(--danger);
+    color: white;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background-color: #dc2626;
+}
+
+/* Customer Name */
+.customer-name {
+    font-weight: 700;
+    color: var(--gray-900);
+    font-size: 0.95rem;
+}
+
+/* Contact Info */
+.contact-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+}
+
+.contact-item i {
+    color: var(--gray-500);
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Location Info */
+.location-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.location-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--gray-700);
+}
+
+.location-item i {
+    color: var(--gray-500);
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.text-muted {
+    color: var(--gray-500);
+    font-size: 0.8rem;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--gray-300);
+    background: white;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    color: var(--gray-600);
+    font-size: 0.9rem;
+}
+
+.btn-action:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-light);
+    box-shadow: var(--shadow-sm);
+    transform: translateY(-1px);
+}
+
+.btn-action:disabled {
+    color: var(--gray-300);
+    border-color: var(--gray-200);
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-action i {
+    font-size: 0.95rem;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .table-header,
+    .card-header {
+        padding: 1rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .data-table th,
+    .table th,
+    .customers-table th {
+        padding: 0.875rem 1rem;
+        font-size: 0.75rem;
+    }
+
+    .data-table td,
+    .table td,
+    .customers-table td {
+        padding: 0.875rem 1rem;
+        font-size: 0.85rem;
+    }
+
+    .btn {
+        min-width: 100%;
+        justify-content: center;
+    }
+
+    .pagination {
+        gap: 0.75rem;
+        padding: 1rem;
+    }
+
+    .table-card,
+    .card {
+        margin-bottom: 1.25rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .data-table,
+    .table,
+    .customers-table {
+        display: block;
+        border: 0;
+    }
+
+    .data-table thead,
+    .table thead,
+    .customers-table thead {
+        display: none;
+    }
+
+    .data-table tbody,
+    .table tbody,
+    .customers-table tbody {
+        display: block;
+    }
+
+    .data-table tr,
+    .table tr,
+    .customers-table tr {
+        display: block;
+        margin-bottom: 1rem;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: white;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .data-table td,
+    .table td,
+    .customers-table td {
+        display: grid;
+        grid-template-columns: 40% 60%;
+        text-align: left;
+        padding: 0.75rem;
+        border: none;
+        border-bottom: 1px solid var(--gray-100);
+    }
+
+    .data-table td::before,
+    .table td::before,
+    .customers-table td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        color: var(--gray-600);
+    }
+
+    .data-table td:last-child,
+    .table td:last-child,
+    .customers-table td:last-child {
+        border-bottom: none;
+    }
+
+    .action-buttons {
+        justify-content: flex-end;
+        grid-column: 1 / -1;
+    }
+
+    .pagination {
+        flex-direction: column;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .pagination .btn {
+        width: 100%;
+    }
+
+    .page-info {
+        width: 100%;
+        text-align: center;
+        order: -1;
+    }
+
+    .empty-state,
+    .no-payments {
+        padding: 2.5rem 1rem;
+    }
+
+    .empty-state h3 {
+        font-size: 1rem;
+    }
+}
+
+/* ===================================================================
+   PRINT STYLES
+   =================================================================== */
+
+@media print {
+    .action-buttons,
+    .pagination,
+    .btn {
+        display: none !important;
+    }
+
+    .table-card,
+    .card {
+        page-break-inside: avoid;
+        box-shadow: none;
+        border: 1px solid var(--gray-300);
+    }
+
+    .data-table tr,
+    .table tr,
+    .customers-table tr {
+        page-break-inside: avoid;
+    }
+}

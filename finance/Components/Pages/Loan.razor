@@ -1,150 +1,168 @@
 ﻿@page "/loan"
+@using Microsoft.AspNetCore.Components
+@using finance.Components
+@inject IJSRuntime JSRuntime
 
-<div class="loan-container">
-    <!-- Header Section -->
-    <div class="header-section">
-        <h1>Loan Applications</h1>
+<div class="loan-management">
+    <!-- Top Header with Title and User Profile -->
+    <div class="top-header">
+        <div class="header-left">
+            <h1 class="header-title">Loan Applications</h1>
+        </div>
+        <div class="user-profile-section">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <p class="user-name">Admin User</p>
+                <p class="user-role">Administrator</p>
+            </div>
+        </div>
     </div>
 
-    <!-- Applications Table Card with Button in Header -->
-    <div class="card">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Existing Loan Applications</h5>
-            <button class="btn btn-primary" @onclick="() => showApplicationModal = true">
-                <i class="fas fa-plus"></i> New Application
-            </button>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table-striped table-hover table">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Applicant</th>
-                            <th>Amount</th>
-                            <th>Purpose</th>
-                            <th>Application Date</th>
-                            <th>Status</th>
-                            <th>Employment</th>
-                            <th>Income</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var application in GetPaginatedApplications())
-                        {
-                            <tr>
-                                <td data-label="Applicant">
-                                    <div>
-                                        <strong>@application.ApplicantName</strong>
-                                        <br />
-                                        <small class="text-muted">ID: @application.Id</small>
-                                    </div>
-                                </td>
-                                <td data-label="Amount">
-                                    <div>
-                                        <strong>@application.Amount.ToString("C")</strong>
-                                        <br />
-                                        <small class="text-muted">@application.InterestRate.ToString("0.00")%</small>
-                                    </div>
-                                </td>
-                                <td data-label="Purpose">@application.Purpose</td>
-                                <td data-label="Application Date">@application.ApplicationDate.ToString("MMM dd, yyyy")</td>
-                                <td data-label="Status">
-                                    <span class="badge @GetStatusBadgeClass(application.Status)">@application.Status</span>
-                                </td>
-                                <td data-label="Employment">@application.EmploymentType</td>
-                                <td data-label="Income">@application.Income.ToString("C")</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+    <!-- Search, Filter and Add Application Section -->
+    <div class="search-filter-add-section">
+        <SearchFilterBar SearchPlaceholder="Search by applicant name, ID, or purpose..."
+                        SearchTerm="@searchTerm"
+                        OnSearchTermChanged="@OnSearchTermChanged"
+                        SelectedFilters="@selectedFilters"
+                        OnFilterChanged="@OnFilterChanged"
+                        FilterOptions="@filterOptions"
+                        ResultsCount="@FilteredApplications.Count()"
+                        ShowResultsInfo="true"
+                        ShowAddButton="true"
+                        AddButtonText="New Application"
+                        OnAddButtonClicked="ShowApplicationModal" />
+    </div>
 
-            <!-- Updated Pagination to match Customer Management -->
-            @if (FilteredApplications.Any() && TotalPages > 1)
-            {
-                <div class="pagination">
-                    <button class="btn btn-outline" @onclick="GoToPreviousPage" disabled="@(CurrentPage == 1)" type="button">
-                        <i class="fas fa-chevron-left"></i> Previous
-                    </button>
-                    <span class="page-info">Page @CurrentPage of @TotalPages</span>
-                    <button class="btn btn-outline" @onclick="GoToNextPage" disabled="@(CurrentPage == TotalPages)" type="button">
-                        Next <i class="fas fa-chevron-right"></i>
-                    </button>
-                </div>
-            }
-        </div>
+    <!-- Applications Table -->
+    <div class="table-container">
+        @if (FilteredApplications.Any())
+        {
+            <table class="applications-table">
+                <thead>
+                    <tr>
+                        <th>Applicant</th>
+                        <th>Amount</th>
+                        <th>Purpose</th>
+                        <th>Application Date</th>
+                        <th>Status</th>
+                        <th>Employment</th>
+                        <th>Income</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var application in FilteredApplications)
+                    {
+                        <tr>
+                            <td data-label="Applicant">
+                                <div>
+                                    <strong>@application.ApplicantName</strong>
+                                    <br />
+                                    <small class="text-muted">ID: @application.Id</small>
+                                </div>
+                            </td>
+                            <td data-label="Amount">
+                                <div>
+                                    <strong>₱@application.Amount.ToString("N2")</strong>
+                                    <br />
+                                    <small class="text-muted">@application.InterestRate.ToString("0.00")%</small>
+                                </div>
+                            </td>
+                            <td data-label="Purpose">@application.Purpose</td>
+                            <td data-label="Application Date">@application.ApplicationDate.ToString("MMM dd, yyyy")</td>
+                            <td data-label="Status">
+                                <div class="status-container">
+                                    <span class="status-badge-circle @GetStatusBadgeClass(application.Status)" title="@application.Status"></span>
+                                    <span class="status-text">@application.Status</span>
+                                </div>
+                            </td>
+                            <td data-label="Employment">@application.EmploymentType</td>
+                            <td data-label="Income">₱@application.Income.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="fas fa-file-invoice-dollar empty-icon"></i>
+                <h3>No loan applications found</h3>
+                <p>@(string.IsNullOrEmpty(searchTerm) ? "Get started by creating a new loan application." : "Try adjusting your search or filter criteria.")</p>
+            </div>
+        }
+
+        <!-- Pagination -->
+        @if (FilteredApplications.Any() && TotalPages > 1)
+        {
+            <div class="pagination">
+                <button class="btn btn-outline" @onclick="GoToPreviousPage" disabled="@(CurrentPage == 1)" type="button">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <span class="page-info">Page @CurrentPage of @TotalPages</span>
+                <button class="btn btn-outline" @onclick="GoToNextPage" disabled="@(CurrentPage == TotalPages)" type="button">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        }
     </div>
 </div>
 
 <!-- New Application Modal -->
 @if (showApplicationModal)
 {
-    <div class="modal-backdrop show"></div>
-    <div class="modal show d-block" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">New Loan Application</h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="CloseModal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="customerName" class="form-label">Full Name *</label>
-                            <input id="customerName" class="form-control" placeholder="Enter full name" />
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="customerId" class="form-label">Customer ID *</label>
-                            <input id="customerId" class="form-control" placeholder="Enter customer ID" type="number" />
-                        </div>
+    <div class="modal-overlay">
+        <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">New Loan Application</h5>
+                <button type="button" class="btn-close btn-close-white" @onclick="CloseModal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="customerName" class="form-label">Full Name *</label>
+                        <input id="customerName" class="form-control" placeholder="Enter full name" />
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="loanAmount" class="form-label">Loan Amount *</label>
-                            <input id="loanAmount" class="form-control" placeholder="Enter loan amount" type="number" />
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="purpose" class="form-label">Loan Purpose *</label>
-                            <input id="purpose" class="form-control" placeholder="Enter loan purpose" />
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="employmentType" class="form-label">Employment Type *</label>
-                            <select id="employmentType" class="form-select">
-                                <option value="">Select Employment Type</option>
-                                <option value="Full-time">Full-time</option>
-                                <option value="Part-time">Part-time</option>
-                                <option value="Self-employed">Self-employed</option>
-                                <option value="Retired">Retired</option>
-                            </select>
-                        </div>
-
-                        <div class="col-md-6 mb-3">
-                            <label for="annualIncome" class="form-label">Annual Income *</label>
-                            <input id="annualIncome" class="form-control" placeholder="Enter annual income" type="number" />
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="termMonths" class="form-label">Loan Term (Months) *</label>
-                            <input id="termMonths" class="form-control" placeholder="Enter loan term" type="number" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="interestRate" class="form-label">Interest Rate (%)</label>
-                            <input id="interestRate" class="form-control" placeholder="Enter interest rate" type="number" step="0.01" value="5.5" />
-                        </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="customerId" class="form-label">Customer ID *</label>
+                        <input id="customerId" class="form-control" placeholder="Auto-generated" type="number" readonly value="@generatedCustomerId" />
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" @onclick="CloseModal">Cancel</button>
-                    <button type="button" class="btn btn-success" @onclick="SubmitApplication">Submit Application</button>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="loanAmount" class="form-label">Loan Amount *</label>
+                        <input id="loanAmount" class="form-control" placeholder="Enter loan amount" type="number" min="0.01" step="0.01" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label for="purpose" class="form-label">Loan Purpose *</label>
+                        <input id="purpose" class="form-control" placeholder="Enter loan purpose" />
+                    </div>
                 </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="termMonths" class="form-label">Loan Term *</label>
+                        <select id="termMonths" class="form-select">
+                            <option value="">Select Loan Term</option>
+                            <option value="6">6 Months</option>
+                            <option value="12">12 Months</option>
+                            <option value="24">24 Months</option>
+                            <option value="36">36 Months</option>
+                            <option value="48">48 Months</option>
+                            <option value="60">60 Months</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="interestRate" class="form-label">Interest Rate (%)</label>
+                        <input id="interestRate" class="form-control" placeholder="Enter interest rate" type="number" step="0.01" min="0" max="100" value="5.5" />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" @onclick="CloseModal">Cancel</button>
+                <button type="button" class="btn btn-primary" @onclick="SubmitApplication">Submit Application</button>
             </div>
         </div>
     </div>
@@ -169,6 +187,12 @@
 @code {
     private bool showApplicationModal = false;
     private bool showSuccessMessage = false;
+    private int generatedCustomerId = 0;
+
+    // Search and filter variables
+    private string searchTerm = string.Empty;
+    private Dictionary<string, string> selectedFilters = new();
+    private List<SearchFilterBar<string>.FilterOption> filterOptions = new();
 
     // Pagination variables
     private int CurrentPage = 1;
@@ -188,22 +212,88 @@
         new LoanApplication { Id = 10, ApplicantName = "Patricia Harris", Amount = 11000, InterestRate = 5.80m, Purpose = "Home Renovation", ApplicationDate = new DateTime(2024, 12, 9), Status = "Pending", EmploymentType = "Self-employed", Income = 62000 }
     };
 
-    private int TotalApplications => loanApplications.Count;
-    private int TotalPages => (int)Math.Ceiling((double)TotalApplications / PageSize);
-
-    // For consistency with customer management pattern
-    private IEnumerable<LoanApplication> FilteredApplications => GetPaginatedApplications();
-
-    private IEnumerable<LoanApplication> GetPaginatedApplications()
+    protected override void OnInitialized()
     {
-        return loanApplications
-            .Skip((CurrentPage - 1) * PageSize)
-            .Take(PageSize);
+        InitializeFilters();
     }
 
-    private void GoToPage(int pageNumber)
+    private void InitializeFilters()
     {
-        CurrentPage = pageNumber;
+        filterOptions = new List<SearchFilterBar<string>.FilterOption>
+        {
+            new SearchFilterBar<string>.FilterOption
+            {
+                Key = "status",
+                Label = "",
+                Options = new Dictionary<string, string>
+                {
+                    { "Approved", "Approved" },
+                    { "Pending", "Pending" },
+                    { "Rejected", "Rejected" }
+                }
+            }
+        };
+    }
+
+    private IEnumerable<LoanApplication> FilteredApplications
+    {
+        get
+        {
+            var filtered = loanApplications.AsEnumerable();
+
+            // Search filter
+            if (!string.IsNullOrEmpty(searchTerm))
+            {
+                filtered = filtered.Where(a =>
+                    a.ApplicantName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    a.Purpose.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    a.Id.ToString().Contains(searchTerm));
+            }
+
+            // Status filter
+            if (selectedFilters.ContainsKey("status") && !string.IsNullOrEmpty(selectedFilters["status"]))
+            {
+                filtered = filtered.Where(a => a.Status == selectedFilters["status"]);
+            }
+
+            return filtered.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
+        }
+    }
+
+    private int GetFilteredApplicationsCount()
+    {
+        var filtered = loanApplications.AsEnumerable();
+
+        // Search filter
+        if (!string.IsNullOrEmpty(searchTerm))
+        {
+            filtered = filtered.Where(a =>
+                a.ApplicantName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                a.Purpose.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                a.Id.ToString().Contains(searchTerm));
+        }
+
+        // Status filter
+        if (selectedFilters.ContainsKey("status") && !string.IsNullOrEmpty(selectedFilters["status"]))
+        {
+            filtered = filtered.Where(a => a.Status == selectedFilters["status"]);
+        }
+
+        return filtered.Count();
+    }
+
+    private int TotalPages => (int)Math.Ceiling((double)GetFilteredApplicationsCount() / PageSize);
+
+    private async Task OnSearchTermChanged(string term)
+    {
+        searchTerm = term;
+        CurrentPage = 1;
+        StateHasChanged();
+    }
+
+    private async Task OnFilterChanged((string FilterKey, string FilterValue) filter)
+    {
+        CurrentPage = 1;
         StateHasChanged();
     }
 
@@ -229,11 +319,24 @@
     {
         return status switch
         {
-            "Approved" => "bg-success",
-            "Pending" => "bg-warning",
-            "Rejected" => "bg-danger",
-            _ => "bg-secondary"
+            "Approved" => "status-completed",
+            "Pending" => "status-warning",
+            "Rejected" => "status-overdue",
+            _ => "status-warning"
         };
+    }
+
+    private void ShowApplicationModal()
+    {
+        showApplicationModal = true;
+        GenerateCustomerId();
+    }
+
+    private void GenerateCustomerId()
+    {
+        // Generate a unique customer ID based on random number
+        generatedCustomerId = new Random().Next(10000, 99999);
+        StateHasChanged();
     }
 
     private void SubmitApplication()
@@ -270,591 +373,3 @@
         public decimal Income { get; set; }
     }
 }
-
-<style>
-    .loan-container {
-        padding: 24px;
-        background: #f8f9fa;
-        min-height: 100vh;
-    }
-
-    .header-section {
-        margin-bottom: 24px;
-        padding-bottom: 16px;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .header-section h1 {
-        color: #2c3e50;
-        margin: 0;
-        font-weight: 700;
-        font-size: 1.75rem;
-    }
-
-    /* Card Styles */
-    .card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        overflow: hidden;
-        margin-bottom: 24px;
-    }
-
-    .card-header {
-        background: #f8f9fa;
-        padding: 16px 24px;
-        border-bottom: 1px solid #dee2e6;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    .card-header h5 {
-        margin: 0;
-        color: #2c3e50;
-        font-size: 1rem;
-        font-weight: 600;
-    }
-
-    .card-body {
-        padding: 0;
-    }
-
-    /* Button Styles */
-    .btn {
-        padding: 8px 12px;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 14px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        font-weight: 500;
-        min-width: 36px;
-        white-space: nowrap;
-    }
-
-    .btn-primary {
-        background-color: #0d6efd;
-        color: white;
-    }
-
-        .btn-primary:hover {
-            background-color: #0056b3;
-        }
-
-    .btn-success {
-        background-color: #198754;
-        color: white;
-    }
-
-        .btn-success:hover {
-            background-color: #157347;
-        }
-
-    .btn-secondary {
-        background-color: #6c757d;
-        color: white;
-    }
-
-        .btn-secondary:hover {
-            background-color: #5c636a;
-        }
-
-    .btn-outline {
-        background: transparent;
-        border: 1px solid #dee2e6;
-        color: #495057;
-    }
-
-        .btn-outline:hover {
-            background: #f8f9fa;
-            border-color: #0d6efd;
-            color: #0d6efd;
-        }
-
-        .btn-outline:disabled {
-            background: #f8f9fa;
-            border-color: #dee2e6;
-            color: #6c757d;
-            cursor: not-allowed;
-        }
-
-    /* Table Styles */
-    .table {
-        width: 100%;
-        margin-bottom: 0;
-        color: #212529;
-        border-collapse: collapse;
-    }
-
-        .table th {
-            background-color: #212529;
-            color: white;
-            border: none;
-            padding: 12px;
-            font-weight: 600;
-            text-align: left;
-            font-size: 0.9rem;
-        }
-
-        .table td {
-            padding: 12px;
-            vertical-align: top;
-            border-top: 1px solid #dee2e6;
-            font-size: 0.9rem;
-        }
-
-    .table-striped tbody tr:nth-of-type(odd) {
-        background-color: rgba(0, 0, 0, 0.02);
-    }
-
-    .table-hover tbody tr:hover {
-        background-color: rgba(0, 0, 0, 0.04);
-    }
-
-    .table-responsive {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .text-muted {
-        color: #6c757d;
-        font-size: 0.85rem;
-    }
-
-    /* Badge Styles */
-    .badge {
-        display: inline-block;
-        padding: 0.35em 0.65em;
-        font-size: 0.75em;
-        font-weight: 700;
-        line-height: 1;
-        text-align: center;
-        white-space: nowrap;
-        vertical-align: baseline;
-        border-radius: 0.375rem;
-        color: white;
-    }
-
-    .bg-success {
-        background-color: #198754;
-    }
-
-    .bg-warning {
-        background-color: #ffc107;
-        color: #000;
-    }
-
-    .bg-danger {
-        background-color: #dc3545;
-    }
-
-    .bg-secondary {
-        background-color: #6c757d;
-    }
-
-    /* Pagination Styles */
-    .pagination {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 16px;
-        margin-top: 20px;
-        padding-top: 1rem;
-        border-top: 1px solid #dee2e6;
-        padding-bottom: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .page-info {
-        color: #6c757d;
-        font-size: 0.875rem;
-        white-space: nowrap;
-    }
-
-    /* Modal Styles */
-    .modal-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1040;
-        width: 100vw;
-        height: 100vh;
-        background-color: #000;
-        opacity: 0.5;
-    }
-
-    .modal {
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1050;
-        width: 100%;
-        height: 100%;
-        display: none;
-        overflow: hidden;
-        outline: 0;
-        background-color: transparent;
-    }
-
-    .modal.show {
-        overflow-x: hidden;
-        overflow-y: auto;
-    }
-
-    .modal-dialog {
-        position: relative;
-        width: auto;
-        margin: 1.75rem auto;
-        max-width: 800px;
-    }
-
-    .modal-content {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        pointer-events: auto;
-        background-color: #fff;
-        background-clip: padding-box;
-        border: 1px solid rgba(0, 0, 0, 0.2);
-        border-radius: 0.5rem;
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-    }
-
-    .modal-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1rem;
-        border-bottom: 1px solid #dee2e6;
-        border-top-left-radius: 0.5rem;
-        border-top-right-radius: 0.5rem;
-    }
-
-    .modal-title {
-        margin-bottom: 0;
-        line-height: 1.5;
-        font-size: 1.25rem;
-    }
-
-    .modal-body {
-        position: relative;
-        flex: 1 1 auto;
-        padding: 1.5rem;
-    }
-
-    .modal-footer {
-        display: flex;
-        align-items: flex-end;
-        justify-content: flex-end;
-        padding: 1rem;
-        border-top: 1px solid #dee2e6;
-        border-bottom-right-radius: 0.5rem;
-        border-bottom-left-radius: 0.5rem;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    /* Form Controls */
-    .form-label {
-        font-weight: 500;
-        margin-bottom: 0.5rem;
-        color: #212529;
-        display: block;
-    }
-
-    .form-control, .form-select {
-        display: block;
-        width: 100%;
-        padding: 0.375rem 0.75rem;
-        font-size: 1rem;
-        line-height: 1.5;
-        color: #212529;
-        background-color: #fff;
-        background-clip: padding-box;
-        border: 1px solid #ced4da;
-        appearance: none;
-        border-radius: 0.375rem;
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    }
-
-        .form-control:focus, .form-select:focus {
-            color: #212529;
-            background-color: #fff;
-            border-color: #86b7fe;
-            outline: 0;
-            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
-        }
-
-    .mb-3 {
-        margin-bottom: 1rem;
-    }
-
-    .row {
-        display: flex;
-        flex-wrap: wrap;
-        margin-right: -0.5rem;
-        margin-left: -0.5rem;
-    }
-
-    .col-md-6 {
-        flex: 0 0 auto;
-        width: 50%;
-        padding-right: 0.5rem;
-        padding-left: 0.5rem;
-    }
-
-    .bg-light {
-        background-color: #f8f9fa;
-    }
-
-    .bg-primary {
-        background-color: #0d6efd;
-    }
-
-    .bg-success {
-        background-color: #198754;
-    }
-
-    .text-white {
-        color: #fff;
-    }
-
-    .mb-0 {
-        margin-bottom: 0;
-    }
-
-    /* Toast Styles */
-    .toast-container {
-        position: fixed;
-        top: 0;
-        right: 0;
-        z-index: 1090;
-        padding: 1rem;
-    }
-
-    .toast {
-        width: 100%;
-        max-width: 360px;
-        padding: 0;
-        margin-bottom: 0.5rem;
-        background-color: rgba(255, 255, 255, 0.85);
-        background-clip: padding-box;
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        border-radius: 0.375rem;
-        backdrop-filter: blur(10px);
-    }
-
-    .toast-header {
-        display: flex;
-        align-items: center;
-        padding: 0.5rem 0.75rem;
-        color: #6c757d;
-        background-color: rgba(255, 255, 255, 0.85);
-        background-clip: padding-box;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        border-top-left-radius: calc(0.375rem - 1px);
-        border-top-right-radius: calc(0.375rem - 1px);
-    }
-
-    .me-auto {
-        margin-right: auto;
-    }
-
-    .btn-close {
-        box-sizing: content-box;
-        width: 1em;
-        height: 1em;
-        padding: 0.25em 0.25em;
-        color: #000;
-        background: transparent url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 2l12 12M14 2L2 14'/%3e%3c/svg%3e") center/1em auto no-repeat;
-        border: 0;
-        border-radius: 0.375rem;
-        opacity: 0.5;
-        cursor: pointer;
-    }
-
-    .btn-close:hover {
-        opacity: 0.75;
-    }
-
-    .btn-close-white {
-        filter: invert(1) grayscale(100%) brightness(200%);
-    }
-
-    .toast-body {
-        padding: 0.75rem;
-        word-wrap: break-word;
-    }
-
-    .p-3 {
-        padding: 1rem;
-    }
-
-    .end-0 {
-        right: 0;
-    }
-
-    .top-0 {
-        top: 0;
-    }
-
-    .position-fixed {
-        position: fixed;
-    }
-
-    /* Responsive Design */
-    @@media (max-width: 768px) {
-        .loan-container {
-            padding: 16px;
-        }
-
-        .header-section h1 {
-            font-size: 1.5rem;
-        }
-
-        .card-header {
-            flex-direction: column;
-            align-items: stretch;
-            gap: 12px;
-        }
-
-        .btn {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .table {
-            font-size: 0.85rem;
-        }
-
-        .table th,
-        .table td {
-            padding: 8px;
-        }
-
-        .pagination {
-            gap: 12px;
-        }
-
-        .modal-dialog {
-            margin: 0.5rem;
-            max-width: calc(100% - 1rem);
-        }
-
-        .col-md-6 {
-            width: 100%;
-        }
-    }
-
-    @@media (max-width: 480px) {
-        .loan-container {
-            padding: 12px;
-        }
-
-        .table {
-            display: block;
-            border: 0;
-        }
-
-        .table thead {
-            display: none;
-        }
-
-        .table tbody,
-        .table tr,
-        .table td {
-            display: block;
-            width: 100%;
-        }
-
-        .table tr {
-            margin-bottom: 1.5rem;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            overflow: hidden;
-        }
-
-        .table td {
-            text-align: right;
-            padding-left: 50%;
-            position: relative;
-            border: none;
-            border-bottom: 1px solid #e9ecef;
-        }
-
-        .table td:before {
-            content: attr(data-label);
-            position: absolute;
-            left: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 0.7rem;
-            color: #6c757d;
-        }
-
-        .table td:last-child {
-            border-bottom: none;
-        }
-
-        .pagination {
-            flex-direction: column;
-            width: 100%;
-        }
-
-        .pagination .btn {
-            width: 100%;
-        }
-
-        .page-info {
-            width: 100%;
-            text-align: center;
-        }
-
-        .modal-body {
-            padding: 1rem;
-        }
-
-        .toast-container {
-            left: 0;
-            right: 0;
-            padding: 0.5rem;
-        }
-
-        .toast {
-            max-width: none;
-        }
-    }
-
-    /* Font Awesome Icons */
-    .fas {
-        font-family: 'Font Awesome 6 Free';
-        font-weight: 900;
-    }
-
-    /* Display utilities */
-    .d-block {
-        display: block !important;
-    }
-
-    .d-flex {
-        display: flex !important;
-    }
-
-    .justify-content-between {
-        justify-content: space-between !important;
-    }
-
-    .align-items-center {
-        align-items: center !important;
-    }
-</style>

@@ -18,7 +18,7 @@
         flex-direction: column;
         height: 100vh;
         width: 100%;
-        background: linear-gradient(135deg, #0f172a 0%, #1a1f3a 50%, #0f3a4f 100%);
+        background: transparent;
     }
 
     .dashboard-navbar-wrapper {
@@ -33,6 +33,8 @@
         width: 100%;
         overflow-y: auto;
         overflow-x: hidden;
+        position: relative;
+        background: white;
     }
 
     .dashboard-body-content {
@@ -52,17 +54,28 @@
             position: fixed;
             left: 0;
             top: 0;
-            width: 280px;
+            width: 80px;
             height: 100vh;
             z-index: 1000;
             flex-shrink: 0;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dashboard-navbar-wrapper:hover {
+            width: 280px;
         }
 
         .dashboard-main-content {
-            margin-left: 280px;
+            margin-left: 80px;
             margin-top: 0;
-            width: calc(100% - 280px);
+            width: calc(100% - 80px);
             height: 100vh;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dashboard-navbar-wrapper:hover ~ .dashboard-main-content {
+            margin-left: 280px;
+            width: calc(100% - 280px);
         }
 
         .dashboard-body-content {
@@ -102,11 +115,13 @@
 
     .dashboard-main-content::-webkit-scrollbar-track {
         background: rgba(96, 165, 250, 0.1);
+        border-radius: 4px;
     }
 
     .dashboard-main-content::-webkit-scrollbar-thumb {
         background: rgba(96, 165, 250, 0.4);
         border-radius: 4px;
+        transition: background 0.3s ease;
     }
 
     .dashboard-main-content::-webkit-scrollbar-thumb:hover {

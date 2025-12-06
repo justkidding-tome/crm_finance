@@ -1,165 +1,133 @@
-﻿@page "/payment-tracking"
+@page "/payment-tracking"
 @using System.ComponentModel.DataAnnotations
+@using finance.Services
+@inject PaymentService PaymentService
+@inject IJSRuntime JS
 
 <div class="payment-container">
+    <!-- Top Header with Title and User Profile -->
+    <div class="top-header">
+        <div class="header-left">
+            <h1 class="header-title">Payment Tracking</h1>
+        </div>
+        <div class="user-profile-section">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <p class="user-name">@adminName</p>
+                <p class="user-role">Administrator</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Tabs Navigation -->
     <div class="tabs-container">
-        <div class="tabs-header">
-            <button class="tab-button @(activeTab == "entry" ? "active" : "")" @onclick="@(() => SwitchTab("entry"))">
-                <i class="fas fa-plus-circle"></i>
-                Add Payment
-            </button>
-            <button class="tab-button @(activeTab == "history" ? "active" : "")" @onclick="@(() => SwitchTab("history"))">
-                <i class="fas fa-history"></i>
-                Payment History
-                @if (payments.Count > 0)
-                {
-                    <span class="tab-badge">@payments.Count</span>
-                }
-            </button>
-        </div>
-
         <div class="tabs-content">
+            <div class="tabs-header">
+                <button class="tab-button @(activeTab == "entry" ? "active" : "")" @onclick="@(() => SwitchTab("entry"))">
+                    <i class="fas fa-credit-card tab-icon"></i>
+                    Add Payment
+                </button>
+                <button class="tab-button @(activeTab == "history" ? "active" : "")" @onclick="@(() => SwitchTab("history"))">
+                    <i class="fas fa-history tab-icon"></i>
+                    Payment History
+                    @if (payments.Count > 0)
+                    {
+                        <span class="tab-badge">@payments.Count</span>
+                    }
+                </button>
+            </div>
+
             <!-- Payment Entry Tab -->
             @if (activeTab == "entry")
             {
                 <div class="tab-pane active">
-                    <div class="entry-header">
-                        <h4><i class="fas fa-credit-card"></i> Add New Payment</h4>
-                    </div>
+                    <div class="form-card">
+                        <EditForm Model="@newPayment" OnValidSubmit="@AddPayment" class="payment-form">
+                            <DataAnnotationsValidator />
 
-                    <div class="entry-container">
-                        <div class="form-card">
-                            <EditForm Model="@newPayment" OnValidSubmit="@AddPayment" class="payment-form">
-                                <DataAnnotationsValidator />
+                            <div class="form-section">
+                                <h4>Customer Information</h4>
 
-                                <div class="form-section">
-                                    <h5 class="section-title">
-                                        <i class="fas fa-info-circle"></i>
-                                        Basic Information
-                                    </h5>
-
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="payment-date" class="required">Payment Date</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-calendar"></i>
-                                                <InputDate id="payment-date" @bind-Value="@newPayment.Date" class="form-control" />
-                                            </div>
-                                            <ValidationMessage For="@(() => newPayment.Date)" />
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label for="payment-amount" class="required">Amount</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-peso-sign"></i>
-                                                <InputNumber id="payment-amount" @bind-Value="@newPayment.Amount" class="form-control" placeholder="0.00" />
-                                            </div>
-                                            <ValidationMessage For="@(() => newPayment.Amount)" />
-                                        </div>
-                                    </div>
-
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="payment-method" class="required">Payment Method</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-credit-card"></i>
-                                                <InputSelect id="payment-method" @bind-Value="@newPayment.Method" class="form-control">
-                                                    <option value="">Select payment method</option>
-                                                    <option value="Credit Card">Credit Card</option>
-                                                    <option value="Debit Card">Debit Card</option>
-                                                    <option value="Bank Transfer">Bank Transfer</option>
-                                                    <option value="Cash">Cash</option>
-                                                    <option value="GCash">GCash</option>
-                                                    <option value="Maya">Maya</option>
-                                                    <option value="PayPal">PayPal</option>
-                                                </InputSelect>
-                                            </div>
-                                            <ValidationMessage For="@(() => newPayment.Method)" />
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label for="payment-status" class="required">Status</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-info-circle"></i>
-                                                <InputSelect id="payment-status" @bind-Value="@newPayment.Status" class="form-control">
-                                                    <option value="">Select status</option>
-                                                    <option value="Completed">Completed</option>
-                                                    <option value="Pending">Pending</option>
-                                                    <option value="Failed">Failed</option>
-                                                    <option value="Refunded">Refunded</option>
-                                                    <option value="Processing">Processing</option>
-                                                </InputSelect>
-                                            </div>
-                                            <ValidationMessage For="@(() => newPayment.Status)" />
-                                        </div>
-                                    </div>
+                                <div class="form-group">
+                                    <label for="customer-name" class="form-label required">Customer Name</label>
+                                    <InputSelect id="customer-name" @bind-Value="@newPayment.CustomerName" class="form-control">
+                                        <option value="">Select a customer</option>
+                                        @foreach (var customer in availableCustomers)
+                                        {
+                                            <option value="@customer">@customer</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => newPayment.CustomerName)" />
                                 </div>
+                            </div>
 
-                                <div class="form-section">
-                                    <h5 class="section-title">
-                                        <i class="fas fa-receipt"></i>
-                                        Payment Details
-                                    </h5>
+                            <div class="form-section">
+                                <h4>Basic Information</h4>
 
+                                <div class="form-row">
                                     <div class="form-group">
-                                        <label for="payment-reference" class="required">Reference/Transaction ID</label>
-                                        <div class="input-with-icon">
-                                            <i class="fas fa-hashtag"></i>
-                                            <InputText id="payment-reference" @bind-Value="@newPayment.Reference" class="form-control" placeholder="e.g., TXN-123456789" />
-                                        </div>
-                                        <ValidationMessage For="@(() => newPayment.Reference)" />
+                                        <label for="payment-date" class="form-label required">Payment Date</label>
+                                        <InputDate id="payment-date" @bind-Value="@newPayment.Date" class="form-control" />
+                                        <ValidationMessage For="@(() => newPayment.Date)" />
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="payment-description">Description</label>
-                                        <InputText id="payment-description" @bind-Value="@newPayment.Description" class="form-control" placeholder="Brief description of the payment" />
+                                        <label for="payment-amount" class="form-label required">Amount</label>
+                                        <InputNumber id="payment-amount" @bind-Value="@newPayment.Amount" class="form-control" placeholder="0.00" />
+                                        <ValidationMessage For="@(() => newPayment.Amount)" />
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="payment-method" class="form-label required">Payment Method</label>
+                                        <InputSelect id="payment-method" @bind-Value="@newPayment.Method" class="form-control">
+                                            <option value="">Select payment method</option>
+                                            <option value="Credit Card">Credit Card</option>
+                                            <option value="Debit Card">Debit Card</option>
+                                            <option value="Bank Transfer">Bank Transfer</option>
+                                            <option value="Cash">Cash</option>
+                                            <option value="GCash">GCash</option>
+                                            <option value="Maya">Maya</option>
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => newPayment.Method)" />
                                     </div>
 
                                     <div class="form-group">
-                                        <label for="payment-notes">Additional Notes</label>
-                                        <InputTextArea id="payment-notes" @bind-Value="@newPayment.Notes" class="form-control" rows="4" placeholder="Any additional information about this payment..." />
-                                        <div class="char-count">@(newPayment.Notes?.Length ?? 0)/500 characters</div>
+                                        <label for="payment-status" class="form-label required">Status</label>
+                                        <InputSelect id="payment-status" @bind-Value="@newPayment.Status" class="form-control">
+                                            <option value="">Select status</option>
+                                            <option value="Active">Active</option>
+                                            <option value="Completed">Completed</option>
+                                            <option value="Pending">Pending</option>
+                                            <option value="Failed">Failed</option>
+                                        </InputSelect>
+                                        <ValidationMessage For="@(() => newPayment.Status)" />
                                     </div>
                                 </div>
+                            </div>
 
-                                <div class="form-section">
-                                    <h5 class="section-title">
-                                        <i class="fas fa-user"></i>
-                                        Payer Information
-                                    </h5>
+                            <div class="form-section">
+                                <h4>Payment Reference</h4>
 
-                                    <div class="form-row">
-                                        <div class="form-group">
-                                            <label for="payer-name">Payer Name</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-user"></i>
-                                                <InputText id="payer-name" @bind-Value="@newPayment.PayerName" class="form-control" placeholder="Juan Dela Cruz" />
-                                            </div>
-                                        </div>
-
-                                        <div class="form-group">
-                                            <label for="payer-email">Payer Email</label>
-                                            <div class="input-with-icon">
-                                                <i class="fas fa-envelope"></i>
-                                                <InputText id="payer-email" @bind-Value="@newPayment.PayerEmail" class="form-control" placeholder="juan@example.com" />
-                                            </div>
-                                        </div>
-                                    </div>
+                                <div class="form-group">
+                                    <label for="payment-reference" class="form-label required">Reference/Transaction ID</label>
+                                    <InputText id="payment-reference" @bind-Value="@newPayment.Reference" class="form-control" placeholder="Auto-generated" />
+                                    <ValidationMessage For="@(() => newPayment.Reference)" />
+                                    <small class="form-text text-muted">Automatically generated - can be edited if needed</small>
                                 </div>
 
-                                <div class="form-actions">
-                                    <button type="button" class="btn btn-secondary" @onclick="@ClearForm">
-                                        <i class="fas fa-eraser"></i>
-                                        Clear All
-                                    </button>
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-check-circle"></i>
-                                        Process Payment
-                                    </button>
+                                <div class="form-group">
+                                    <label for="payment-description">Description</label>
+                                    <InputText id="payment-description" @bind-Value="@newPayment.Description" class="form-control" placeholder="Brief description" />
                                 </div>
-                            </EditForm>
-                        </div>
+                            </div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-secondary" @onclick="@ClearForm">Clear All</button>
+                                <button type="submit" class="btn btn-primary">Process Payment</button>
+                            </div>
+                        </EditForm>
                     </div>
                 </div>
             }
@@ -168,24 +136,18 @@
             @if (activeTab == "history")
             {
                 <div class="tab-pane active">
-                    <div class="history-header">
-                        <h4><i class="fas fa-history"></i> Payment History</h4>
-                    </div>
-
                     <div class="history-container">
                         <div class="history-controls">
                             <div class="search-box">
-                                <i class="fas fa-search"></i>
-                                <input type="text" @bind="@searchTerm" @bind:event="oninput" placeholder="Search by reference, method, or description..." class="search-input" />
+                                <input type="text" @bind="@searchTerm" @bind:event="oninput" placeholder="Search by reference or description..." class="search-input" />
                             </div>
                             <div class="filter-controls">
                                 <select @bind="@statusFilter" class="filter-select">
                                     <option value="">All Statuses</option>
+                                    <option value="Active">Active</option>
                                     <option value="Completed">Completed</option>
                                     <option value="Pending">Pending</option>
                                     <option value="Failed">Failed</option>
-                                    <option value="Refunded">Refunded</option>
-                                    <option value="Processing">Processing</option>
                                 </select>
                                 <select @bind="@methodFilter" class="filter-select">
                                     <option value="">All Methods</option>
@@ -195,73 +157,102 @@
                                     <option value="Cash">Cash</option>
                                     <option value="GCash">GCash</option>
                                     <option value="Maya">Maya</option>
-                                    <option value="PayPal">PayPal</option>
                                 </select>
                             </div>
+                            <button class="btn btn-primary btn-export" @onclick="ExportToPDF">
+                                <i class="fas fa-file-pdf"></i> Export to PDF
+                            </button>
                         </div>
 
                         @if (FilteredPayments.Count == 0)
                         {
                             <div class="no-payments">
-                                <i class="fas fa-receipt"></i>
                                 <p>No payments found</p>
-                                @if (!string.IsNullOrEmpty(searchTerm) || !string.IsNullOrEmpty(statusFilter) || !string.IsNullOrEmpty(methodFilter))
-                                {
-                                    <button class="btn btn-outline" @onclick="@ClearFilters">Clear Filters</button>
-                                }
                             </div>
                         }
                         else
                         {
-                            <div class="payment-list-container">
-                                <div class="payment-list">
-                                    <div class="payment-list-header">
-                                        <span>Date</span>
-                                        <span>Amount</span>
-                                        <span>Method</span>
-                                        <span>Reference</span>
-                                        <span>Status</span>
-                                        <span>Actions</span>
-                                    </div>
+                            <div id="payment-export-content" class="payment-export-content">
+                                <!-- Loan Summary Section -->
+                                <div class="loan-summary-section">
+                                    <h3>Loan Payment Summary</h3>
+                                    <table class="loan-summary-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Customer</th>
+                                                <th>Loan Amount</th>
+                                                <th>Amount Paid</th>
+                                                <th>Remaining Balance</th>
+                                                <th>Payment Progress</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var customer in GetUniqueSortedCustomers())
+                                            {
+                                                var loanAmount = PaymentService.GetCustomerLoanAmount(customer);
+                                                var paidAmount = PaymentService.GetCustomerTotalPayments(customer);
+                                                var remaining = PaymentService.GetCustomerRemainingBalance(customer);
+                                                var percentage = loanAmount > 0 ? (paidAmount / loanAmount) * 100 : 0;
 
-                                    @foreach (var payment in FilteredPayments.OrderByDescending(p => p.Date))
-                                    {
-                                        <div class="payment-item">
-                                            <span class="payment-date">
-                                                <i class="fas fa-calendar"></i>
-                                                @payment.Date.ToString("MMM dd, yyyy")
-                                            </span>
-                                            <span class="payment-amount">
-                                                <i class="fas fa-peso-sign"></i>
-                                                @payment.Amount.ToString("N2")
-                                            </span>
-                                            <span class="payment-method">
-                                                <i class="fas fa-@GetMethodIcon(payment.Method)"></i>
-                                                @payment.Method
-                                            </span>
-                                            <span class="payment-reference" title="@payment.Reference">
-                                                <i class="fas fa-hashtag"></i>
-                                                @payment.Reference
-                                            </span>
-                                            <span class="payment-status">
-                                                <span class="status-badge @GetStatusClass(payment.Status)">
-                                                    <i class="fas fa-@GetStatusIcon(payment.Status)"></i>
-                                                    @payment.Status
-                                                </span>
-                                            </span>
-                                            <span class="payment-actions">
-                                                <button class="btn-action btn-view" @onclick="@(() => ViewPaymentDetails(payment))" title="View Details">
-                                                    <i class="fas fa-eye"></i>
-                                                </button>
-                                                <button class="btn-action btn-edit" @onclick="@(() => EditPayment(payment))" title="Edit Payment">
-                                                    <i class="fas fa-edit"></i>
-                                                </button>
-                                                <button class="btn-action btn-delete" @onclick="@(() => ShowDeleteConfirmation(payment))" title="Delete Payment">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </span>
+                                                <tr>
+                                                    <td data-label="Customer">
+                                                        <strong>@customer</strong>
+                                                    </td>
+                                                    <td data-label="Loan Amount">?@loanAmount.ToString("N2")</td>
+                                                    <td data-label="Amount Paid" class="amount-success">?@paidAmount.ToString("N2")</td>
+                                                    <td data-label="Remaining Balance" class="amount-danger">?@remaining.ToString("N2")</td>
+                                                    <td data-label="Payment Progress">
+                                                        <div class="progress-container">
+                                                            <div class="progress-bar">
+                                                                <div class="progress-fill" style="width: @percentage%"></div>
+                                                            </div>
+                                                            <span class="progress-text">@percentage.ToString("F1")%</span>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="Status">
+                                                        <div class="status-container">
+                                                            <span class="status-badge-circle @GetLoanStatusClass(remaining, loanAmount)" title="@GetLoanStatusText(remaining, loanAmount)"></span>
+                                                            <span class="status-text">@GetLoanStatusText(remaining, loanAmount)</span>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Payment List Section -->
+                                <div class="payment-list-container">
+                                    <div class="payment-list">
+                                        <div class="payment-list-header">
+                                            <span class="col-customer">Customer</span>
+                                            <span class="col-date">Date</span>
+                                            <span class="col-amount">Amount</span>
+                                            <span class="col-method">Method</span>
+                                            <span class="col-reference">Reference</span>
+                                            <span class="col-admin">Admin</span>
+                                            <span class="col-status">Status</span>
                                         </div>
-                                    }
+
+                                        @foreach (var payment in FilteredPayments.OrderByDescending(p => p.Date))
+                                        {
+                                            <div class="payment-item">
+                                                <span class="col-customer">@payment.CustomerName</span>
+                                                <span class="col-date">@payment.Date.ToString("MMM dd, yyyy")</span>
+                                                <span class="col-amount">?@payment.Amount.ToString("N2")</span>
+                                                <span class="col-method">@payment.Method</span>
+                                                <span class="col-reference">@payment.Reference</span>
+                                                <span class="col-admin">@(string.IsNullOrEmpty(payment.AdminName) ? "N/A" : payment.AdminName)</span>
+                                                <span class="col-status">
+                                                    <div class="status-container">
+                                                        <span class="status-badge-circle @GetStatusClass(payment.Status)" title="@payment.Status"></span>
+                                                        <span class="status-text">@payment.Status</span>
+                                                    </div>
+                                                </span>
+                                            </div>
+                                        }
+                                    </div>
                                 </div>
                             </div>
                         }
@@ -272,329 +263,52 @@
     </div>
 </div>
 
-<!-- Payment Details Modal -->
-@if (selectedPayment != null && !isEditing)
-{
-    <div class="modal-overlay" @onclick="@CloseModal">
-        <div class="modal-content" @onclick:stoppropagation>
-            <div class="modal-header">
-                <h5>
-                    <i class="fas fa-receipt"></i>
-                    Payment Details
-                </h5>
-                <button class="close-btn" @onclick="@CloseModal">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="detail-section">
-                    <h6>Basic Information</h6>
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <span class="detail-label">Date:</span>
-                            <span class="detail-value">@selectedPayment.Date.ToString("MMM dd, yyyy")</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Amount:</span>
-                            <span class="detail-value">
-                                <i class="fas fa-peso-sign"></i>
-                                @selectedPayment.Amount.ToString("N2")
-                            </span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Method:</span>
-                            <span class="detail-value">
-                                <i class="fas fa-@GetMethodIcon(selectedPayment.Method)"></i>
-                                @selectedPayment.Method
-                            </span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Status:</span>
-                            <span class="detail-value @GetStatusClass(selectedPayment.Status)">
-                                <i class="fas fa-@GetStatusIcon(selectedPayment.Status)"></i>
-                                @selectedPayment.Status
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="detail-section">
-                    <h6>Payment Details</h6>
-                    <div class="detail-grid">
-                        <div class="detail-item full-width">
-                            <span class="detail-label">Reference:</span>
-                            <span class="detail-value">@selectedPayment.Reference</span>
-                        </div>
-                        @if (!string.IsNullOrEmpty(selectedPayment.Description))
-                        {
-                            <div class="detail-item full-width">
-                                <span class="detail-label">Description:</span>
-                                <span class="detail-value">@selectedPayment.Description</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-                @if (!string.IsNullOrEmpty(selectedPayment.PayerName) || !string.IsNullOrEmpty(selectedPayment.PayerEmail))
-                {
-                    <div class="detail-section">
-                        <h6>Payer Information</h6>
-                        <div class="detail-grid">
-                            @if (!string.IsNullOrEmpty(selectedPayment.PayerName))
-                            {
-                                <div class="detail-item">
-                                    <span class="detail-label">Name:</span>
-                                    <span class="detail-value">@selectedPayment.PayerName</span>
-                                </div>
-                            }
-                            @if (!string.IsNullOrEmpty(selectedPayment.PayerEmail))
-                            {
-                                <div class="detail-item">
-                                    <span class="detail-label">Email:</span>
-                                    <span class="detail-value">@selectedPayment.PayerEmail</span>
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-
-                @if (!string.IsNullOrEmpty(selectedPayment.Notes))
-                {
-                    <div class="detail-section">
-                        <h6>Additional Notes</h6>
-                        <div class="detail-notes">
-                            @selectedPayment.Notes
-                        </div>
-                    </div>
-                }
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" @onclick="@CloseModal">
-                    <i class="fas fa-times"></i>
-                    Close
-                </button>
-            </div>
-        </div>
-    </div>
-}
-
-<!-- Edit Payment Modal -->
-@if (isEditing && selectedPayment != null)
-{
-    <div class="modal-overlay" @onclick="@CancelEdit">
-        <div class="modal-content" @onclick:stoppropagation>
-            <div class="modal-header">
-                <h5>
-                    <i class="fas fa-edit"></i>
-                    Edit Payment
-                </h5>
-                <button class="close-btn" @onclick="@CancelEdit">&times;</button>
-            </div>
-            <div class="modal-body">
-                <EditForm Model="@selectedPayment" OnValidSubmit="@SavePayment" class="payment-form">
-                    <DataAnnotationsValidator />
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-payment-date" class="required">Payment Date</label>
-                            <div class="input-with-icon">
-                                <i class="fas fa-calendar"></i>
-                                <InputDate id="edit-payment-date" @bind-Value="@selectedPayment.Date" class="form-control" />
-                            </div>
-                            <ValidationMessage For="@(() => selectedPayment.Date)" />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="edit-payment-amount" class="required">Amount</label>
-                            <div class="input-with-icon">
-                                <i class="fas fa-peso-sign"></i>
-                                <InputNumber id="edit-payment-amount" @bind-Value="@selectedPayment.Amount" class="form-control" placeholder="0.00" />
-                            </div>
-                            <ValidationMessage For="@(() => selectedPayment.Amount)" />
-                        </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-payment-method" class="required">Payment Method</label>
-                            <div class="input-with-icon">
-                                <i class="fas fa-credit-card"></i>
-                                <InputSelect id="edit-payment-method" @bind-Value="@selectedPayment.Method" class="form-control">
-                                    <option value="">Select payment method</option>
-                                    <option value="Credit Card">Credit Card</option>
-                                    <option value="Debit Card">Debit Card</option>
-                                    <option value="Bank Transfer">Bank Transfer</option>
-                                    <option value="Cash">Cash</option>
-                                    <option value="GCash">GCash</option>
-                                    <option value="Maya">Maya</option>
-                                    <option value="PayPal">PayPal</option>
-                                </InputSelect>
-                            </div>
-                            <ValidationMessage For="@(() => selectedPayment.Method)" />
-                        </div>
-
-                        <div class="form-group">
-                            <label for="edit-payment-status" class="required">Status</label>
-                            <div class="input-with-icon">
-                                <i class="fas fa-info-circle"></i>
-                                <InputSelect id="edit-payment-status" @bind-Value="@selectedPayment.Status" class="form-control">
-                                    <option value="">Select status</option>
-                                    <option value="Completed">Completed</option>
-                                    <option value="Pending">Pending</option>
-                                    <option value="Failed">Failed</option>
-                                    <option value="Refunded">Refunded</option>
-                                    <option value="Processing">Processing</option>
-                                </InputSelect>
-                            </div>
-                            <ValidationMessage For="@(() => selectedPayment.Status)" />
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="edit-payment-reference" class="required">Reference/Transaction ID</label>
-                        <div class="input-with-icon">
-                            <i class="fas fa-hashtag"></i>
-                            <InputText id="edit-payment-reference" @bind-Value="@selectedPayment.Reference" class="form-control" placeholder="e.g., TXN-123456789" />
-                        </div>
-                        <ValidationMessage For="@(() => selectedPayment.Reference)" />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="edit-payment-description">Description</label>
-                        <InputText id="edit-payment-description" @bind-Value="@selectedPayment.Description" class="form-control" placeholder="Brief description of the payment" />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="edit-payer-name">Payer Name</label>
-                        <div class="input-with-icon">
-                            <i class="fas fa-user"></i>
-                            <InputText id="edit-payer-name" @bind-Value="@selectedPayment.PayerName" class="form-control" placeholder="Juan Dela Cruz" />
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="edit-payer-email">Payer Email</label>
-                        <div class="input-with-icon">
-                            <i class="fas fa-envelope"></i>
-                            <InputText id="edit-payer-email" @bind-Value="@selectedPayment.PayerEmail" class="form-control" placeholder="juan@example.com" />
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="edit-payment-notes">Additional Notes</label>
-                        <InputTextArea id="edit-payment-notes" @bind-Value="@selectedPayment.Notes" class="form-control" rows="4" placeholder="Any additional information about this payment..." />
-                        <div class="char-count">@(selectedPayment.Notes?.Length ?? 0)/500 characters</div>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-secondary" @onclick="@CancelEdit">
-                            <i class="fas fa-times"></i>
-                            Cancel
-                        </button>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-save"></i>
-                            Save Changes
-                        </button>
-                    </div>
-                </EditForm>
-            </div>
-        </div>
-    </div>
-}
-
-<!-- Delete Confirmation Modal -->
-@if (paymentToDelete != null)
-{
-    <div class="modal-overlay" @onclick="@CancelDelete">
-        <div class="modal-content confirmation-modal" @onclick:stoppropagation>
-            <div class="modal-header">
-                <h5>
-                    <i class="fas fa-exclamation-triangle"></i>
-                    Confirm Deletion
-                </h5>
-            </div>
-            <div class="modal-body">
-                <p>Are you sure you want to delete this payment?</p>
-                <div class="payment-preview">
-                    <strong>@paymentToDelete.Reference</strong> - <i class="fas fa-peso-sign"></i>@paymentToDelete.Amount.ToString("N2")
-                    <div class="payment-meta">
-                        @paymentToDelete.Date.ToString("MMM dd, yyyy") • @paymentToDelete.Method
-                    </div>
-                </div>
-                <p class="warning-text">This action cannot be undone.</p>
-            </div>
-            <div class="modal-footer">
-                <button class="btn btn-secondary" @onclick="@CancelDelete">
-                    <i class="fas fa-times"></i>
-                    Cancel
-                </button>
-                <button class="btn btn-danger" @onclick="@ConfirmDelete">
-                    <i class="fas fa-trash"></i>
-                    Delete Payment
-                </button>
-            </div>
-        </div>
-    </div>
-}
-
 @code {
     private string activeTab = "entry";
-    private List<Payment> payments = new List<Payment>();
+    private string adminName = "Admin User";
+    private List<PaymentService.PaymentRecord> payments = new List<PaymentService.PaymentRecord>();
     private Payment newPayment = new Payment();
-    private Payment selectedPayment = null;
-    private Payment paymentToDelete = null;
     private string searchTerm = "";
     private string statusFilter = "";
     private string methodFilter = "";
-    private bool isEditing = false;
+    private List<string> availableCustomers = new List<string>();
 
-    private List<Payment> FilteredPayments => payments
+    private List<PaymentService.PaymentRecord> FilteredPayments => payments
         .Where(p => string.IsNullOrEmpty(searchTerm) ||
                    p.Reference.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-                   p.Method.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-                   (p.Description != null && p.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) ||
-                   (p.Notes != null && p.Notes.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
+                   (p.Description != null && p.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
         .Where(p => string.IsNullOrEmpty(statusFilter) || p.Status == statusFilter)
         .Where(p => string.IsNullOrEmpty(methodFilter) || p.Method == methodFilter)
         .ToList();
 
     protected override void OnInitialized()
     {
-        // Sample data for demonstration
-        payments.Add(new Payment
+        availableCustomers = new List<string>
         {
-            Date = DateTime.Now.AddDays(-5),
-            Amount = 150.75m,
-            Method = "GCash",
-            Reference = "GC-789123",
-            Status = "Completed",
-            Description = "Monthly subscription payment",
-            PayerName = "Juan Dela Cruz",
-            PayerEmail = "juan.delacruz@email.com",
-            Notes = "Auto-renewal payment for premium subscription"
-        });
+            "Juan Tamad",
+            "Maria Makiling",
+            "Pedro Penduko",
+            "Darna D. Darna",
+            "Cardo Dalisay",
+            "Lola Nidora",
+            "Pepito Manaloto",
+            "ZsaZsa Padilla",
+            "Mang Kepweng",
+            "Inday Badiday"
+        };
 
-        payments.Add(new Payment
-        {
-            Date = DateTime.Now.AddDays(-2),
-            Amount = 89.99m,
-            Method = "Bank Transfer",
-            Reference = "BT-456789",
-            Status = "Pending",
-            Description = "Product purchase",
-            PayerName = "Maria Santos",
-            PayerEmail = "maria.santos@email.com"
-        });
+        // Load payments from service
+        payments = PaymentService.GetAllPayments();
+        newPayment = new Payment();
+    }
 
-        payments.Add(new Payment
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
         {
-            Date = DateTime.Now.AddDays(-1),
-            Amount = 299.99m,
-            Method = "Credit Card",
-            Reference = "CC-321654",
-            Status = "Processing",
-            Description = "Service upgrade",
-            PayerName = "Pedro Reyes",
-            Notes = "Upgrade to enterprise plan with additional features"
-        });
+            GeneratePaymentReference();
+            StateHasChanged();
+        }
     }
 
     private void SwitchTab(string tabName)
@@ -602,132 +316,111 @@
         activeTab = tabName;
     }
 
+    private void GeneratePaymentReference()
+    {
+        if (string.IsNullOrEmpty(newPayment.Reference))
+        {
+            string prefix = GetReferencePrefix();
+            string timestamp = DateTime.Now.ToString("yyyyMMddHHmmss");
+            string randomPart = new Random().Next(1000, 9999).ToString();
+            newPayment.Reference = $"{prefix}-{timestamp.Substring(timestamp.Length - 6)}-{randomPart}";
+        }
+    }
+
+    private string GetReferencePrefix()
+    {
+        return activeTab switch
+        {
+            _ => "PAY"
+        };
+    }
+
     private void AddPayment()
     {
-        payments.Add(new Payment
-        {
-            Date = newPayment.Date,
-            Amount = newPayment.Amount,
-            Method = newPayment.Method,
-            Reference = newPayment.Reference,
-            Status = newPayment.Status,
-            Description = newPayment.Description,
-            Notes = newPayment.Notes,
-            PayerName = newPayment.PayerName,
-            PayerEmail = newPayment.PayerEmail
-        });
+        if (newPayment.Date == default)
+            newPayment.Date = DateTime.Now;
+
+        if (string.IsNullOrEmpty(newPayment.Reference))
+            GeneratePaymentReference();
+
+        // Add payment to service
+        PaymentService.AddPayment(
+            newPayment.CustomerName,
+            newPayment.Amount,
+            newPayment.Method,
+            newPayment.Reference,
+            newPayment.Status,
+            adminName,
+            newPayment.Description
+        );
+
+        // Reload payments from service
+        payments = PaymentService.GetAllPayments();
 
         ClearForm();
-        activeTab = "history"; // Switch to history tab after adding
+        activeTab = "history";
         StateHasChanged();
     }
 
     private void ClearForm()
     {
         newPayment = new Payment();
-    }
-
-    private void ViewPaymentDetails(Payment payment)
-    {
-        selectedPayment = payment;
-        isEditing = false;
-    }
-
-    private void EditPayment(Payment payment)
-    {
-        selectedPayment = payment;
-        isEditing = true;
-    }
-
-    private void SavePayment()
-    {
-        isEditing = false;
-        selectedPayment = null;
-        StateHasChanged();
-    }
-
-    private void CancelEdit()
-    {
-        isEditing = false;
-        selectedPayment = null;
-    }
-
-    private void ShowDeleteConfirmation(Payment payment)
-    {
-        paymentToDelete = payment;
-    }
-
-    private void ConfirmDelete()
-    {
-        if (paymentToDelete != null)
-        {
-            payments.Remove(paymentToDelete);
-            paymentToDelete = null;
-            StateHasChanged();
-        }
-    }
-
-    private void CancelDelete()
-    {
-        paymentToDelete = null;
-    }
-
-    private void CloseModal()
-    {
-        selectedPayment = null;
-        isEditing = false;
-    }
-
-    private void ClearFilters()
-    {
-        searchTerm = "";
-        statusFilter = "";
-        methodFilter = "";
+        GeneratePaymentReference();
     }
 
     private string GetStatusClass(string status)
     {
         return status?.ToLower() switch
         {
+            "active" => "status-active",
             "completed" => "status-completed",
             "pending" => "status-pending",
             "failed" => "status-failed",
-            "refunded" => "status-refunded",
-            "processing" => "status-processing",
             _ => ""
         };
     }
 
-    private string GetStatusIcon(string status)
+    private List<string> GetUniqueSortedCustomers()
     {
-        return status?.ToLower() switch
-        {
-            "completed" => "check-circle",
-            "pending" => "clock",
-            "failed" => "exclamation-circle",
-            "refunded" => "undo",
-            "processing" => "sync",
-            _ => "info-circle"
-        };
+        return FilteredPayments
+            .Select(p => p.CustomerName)
+            .Distinct()
+            .OrderBy(c => c)
+            .ToList();
     }
 
-    private string GetMethodIcon(string method)
+    private string GetLoanStatusClass(decimal remaining, decimal loanAmount)
     {
-        return method?.ToLower() switch
+        if (remaining == 0) return "loan-status-paid";
+        if (remaining == loanAmount) return "loan-status-new";
+        return "loan-status-progress";
+    }
+
+    private string GetLoanStatusText(decimal remaining, decimal loanAmount)
+    {
+        if (remaining == 0) return "Fully Paid";
+        if (remaining == loanAmount) return "Not Started";
+        return "In Progress";
+    }
+
+    private async Task ExportToPDF()
+    {
+        try
         {
-            "credit card" => "credit-card",
-            "debit card" => "credit-card",
-            "bank transfer" => "university",
-            "cash" => "money-bill",
-            "gcash" => "mobile-alt",
-            "maya" => "mobile-alt",
-            "paypal" => "paypal",
-            _ => "credit-card"
-        };
+            string fileName = $"Payment_History_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.pdf";
+            await JS.InvokeVoidAsync("generatePDFFromElement", "payment-export-content", fileName);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error exporting to PDF: {ex.Message}");
+        }
     }
 
     public class Payment
     {
+        [Required(ErrorMessage = "Customer name is required")]
+        public string CustomerName { get; set; } = string.Empty;
+
         [Required(ErrorMessage = "Payment date is required")]
         public DateTime Date { get; set; } = DateTime.Now;
 
@@ -736,799 +429,14 @@
         public decimal Amount { get; set; }
 
         [Required(ErrorMessage = "Payment method is required")]
-        public string Method { get; set; }
+        public string Method { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Reference is required")]
-        public string Reference { get; set; }
+        public string Reference { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Status is required")]
-        public string Status { get; set; }
+        public string Status { get; set; } = "Active";
 
-        public string Description { get; set; }
-        public string Notes { get; set; }
-        public string PayerName { get; set; }
-        public string PayerEmail { get; set; }
+        public string Description { get; set; } = string.Empty;
     }
 }
-
-<style>
-    /* Main layout */
-    .payment-container {
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 1rem;
-        min-height: 100vh;
-        background: white;
-    }
-
-    /* Tabs Styling */
-    .tabs-container {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        overflow: hidden;
-        min-height: 600px;
-    }
-
-    .tabs-header {
-        display: flex;
-        background: #f8f9fa;
-        border-bottom: 1px solid #e9ecef;
-        padding: 0 1rem;
-    }
-
-    .tab-button {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 1rem 1.5rem;
-        background: none;
-        border: none;
-        border-bottom: 3px solid transparent;
-        cursor: pointer;
-        font-size: 0.95rem;
-        font-weight: 500;
-        color: #6c757d;
-        transition: all 0.3s ease;
-        position: relative;
-    }
-
-        .tab-button:hover {
-            color: #495057;
-            background: rgba(255,255,255,0.5);
-        }
-
-        .tab-button.active {
-            color: #3498db;
-            border-bottom-color: #3498db;
-            background: white;
-        }
-
-    .tab-badge {
-        background: #e74c3c;
-        color: white;
-        border-radius: 10px;
-        padding: 0.1rem 0.5rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-    }
-
-    .tabs-content {
-        padding: 0;
-        height: 100%;
-    }
-
-    .tab-pane {
-        display: none;
-        padding: 2rem;
-        height: 100%;
-    }
-
-        .tab-pane.active {
-            display: block;
-            opacity: 1;
-        }
-
-    /* Entry Tab Header */
-    .entry-header {
-        background: linear-gradient(135deg, #2c3e50, #34495e);
-        color: white;
-        padding: 1.5rem 2rem;
-        margin: -2rem -2rem 2rem -2rem;
-    }
-
-        .entry-header h4 {
-            margin: 0 0 0.5rem 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 1.5rem;
-        }
-
-        .entry-header p {
-            margin: 0;
-            opacity: 0.9;
-        }
-
-    /* Entry Container - Matching History Layout */
-    .entry-container {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 2rem;
-        align-items: start;
-    }
-
-    .form-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-        border: 1px solid #e9ecef;
-        overflow: hidden;
-    }
-
-    .payment-form {
-        padding: 2rem;
-    }
-
-    .form-section {
-        margin-bottom: 2.5rem;
-        padding: 1.5rem;
-        background: #f8f9fa;
-        border-radius: 8px;
-        border: 1px solid #e9ecef;
-    }
-
-    .section-title {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: #2c3e50;
-        margin-bottom: 1.5rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #3498db;
-        font-size: 1.1rem;
-    }
-
-    .form-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1.5rem;
-    }
-
-    .form-group {
-        margin-bottom: 1.5rem;
-    }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-            color: #34495e;
-            font-size: 0.9rem;
-        }
-
-            .form-group label.required::after {
-                content: " *";
-                color: #e74c3c;
-            }
-
-    .form-control {
-        width: 100%;
-        padding: 0.75rem 0.75rem 0.75rem 2.5rem;
-        border: 2px solid #e9ecef;
-        border-radius: 8px;
-        font-size: 1rem;
-        transition: all 0.2s;
-        background: white;
-    }
-
-        .form-control:focus {
-            outline: none;
-            border-color: #3498db;
-            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
-        }
-
-    .input-with-icon {
-        position: relative;
-    }
-
-        .input-with-icon .fas {
-            position: absolute;
-            left: 0.75rem;
-            top: 50%;
-            color: #6c757d;
-            z-index: 1;
-        }
-
-    .char-count {
-        text-align: right;
-        font-size: 0.8rem;
-        color: #6c757d;
-        margin-top: 0.25rem;
-    }
-
-    .form-actions {
-        display: flex;
-        gap: 1rem;
-        justify-content: flex-end;
-        margin-top: 2rem;
-        padding-top: 1.5rem;
-        border-top: 1px solid #e9ecef;
-    }
-
-    /* Stats Card - Matching History Style */
-    .stats-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-        border: 1px solid #e9ecef;
-        overflow: hidden;
-    }
-
-    .stats-header {
-        background: linear-gradient(135deg, #2c3e50, #34495e);
-        color: white;
-        padding: 1.5rem;
-    }
-
-        .stats-header h5 {
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 1.1rem;
-        }
-
-    .stats-content {
-        padding: 1.5rem;
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 1.5rem;
-    }
-
-    .stat-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        border-bottom: none;
-        text-align: center;
-    }
-
-        .stat-item:last-child {
-            border-bottom: none;
-        }
-
-    .stat-icon {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 0;
-        margin-bottom: 0.5rem;
-        font-size: 1.2rem;
-        color: white;
-        flex-shrink: 0;
-    }
-
-        .stat-icon.pending {
-            background: linear-gradient(135deg, #ff9f43, #ffbe76);
-        }
-
-        .stat-icon.completed {
-            background: linear-gradient(135deg, #2ecc71, #27ae60);
-        }
-
-        .stat-icon.total {
-            background: linear-gradient(135deg, #3498db, #2980b9);
-        }
-
-    .stat-info h3 {
-        margin: 0;
-        font-size: 1.5rem;
-        color: #2c3e50;
-        font-weight: 700;
-    }
-
-    .stat-info p {
-        margin: 0.25rem 0 0 0;
-        color: #6c757d;
-        font-size: 0.9rem;
-        font-weight: 500;
-    }
-
-    /* Buttons */
-    .btn {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.75rem 1.5rem;
-        border: none;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 0.95rem;
-        font-weight: 500;
-        transition: all 0.2s;
-        min-width: 120px;
-        justify-content: center;
-    }
-
-    .btn-primary {
-        background: #3498db;
-        color: white;
-    }
-
-        .btn-primary:hover {
-            background: #2980b9;
-        }
-
-    .btn-secondary {
-        background: #6c757d;
-        color: white;
-    }
-
-        .btn-secondary:hover {
-            background: #5a6268;
-        }
-
-    .btn-danger {
-        background: #e74c3c;
-        color: white;
-    }
-
-        .btn-danger:hover {
-            background: #c0392b;
-        }
-
-    .btn-outline {
-        background: transparent;
-        border: 1px solid #3498db;
-        color: #3498db;
-    }
-
-        .btn-outline:hover {
-            background: #3498db;
-            color: white;
-        }
-
-    /* History Tab Styling */
-    .history-header {
-        background: linear-gradient(135deg, #2c3e50, #34495e);
-        color: white;
-        padding: 1.5rem 2rem;
-        margin: -2rem -2rem 2rem -2rem;
-    }
-
-        .history-header h4 {
-            margin: 0 0 0.5rem 0;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            font-size: 1.5rem;
-        }
-
-        .history-header p {
-            margin: 0;
-            opacity: 0.9;
-        }
-
-    .history-container {
-        padding: 0;
-    }
-
-    .history-controls {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1.5rem;
-        gap: 1rem;
-    }
-
-    .search-box {
-        position: relative;
-        flex: 1;
-        max-width: 400px;
-    }
-
-        .search-box .fas {
-            position: absolute;
-            left: 1rem;
-            top: 50%;
-            color: #6c757d;
-        }
-
-    .search-input {
-        width: 100%;
-        padding: 0.75rem 1rem 0.75rem 2.5rem;
-        border: 1px solid #ced4da;
-        border-radius: 8px;
-        font-size: 0.9rem;
-    }
-
-    .filter-controls {
-        display: flex;
-        gap: 0.5rem;
-    }
-
-    .filter-select {
-        padding: 0.5rem;
-        border: 1px solid #ced4da;
-        border-radius: 6px;
-        background: white;
-        font-size: 0.9rem;
-    }
-
-    /* Payment List */
-    .payment-list-container {
-        border: 1px solid #e9ecef;
-        border-radius: 8px;
-        overflow: hidden;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-    }
-
-    .payment-list-header {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr 1.5fr 1fr auto;
-        gap: 1rem;
-        padding: 1rem;
-        background: #34495e;
-        color: white;
-        font-weight: 600;
-        font-size: 0.9rem;
-    }
-
-    .payment-item {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr 1.5fr 1fr auto;
-        gap: 1rem;
-        padding: 1rem;
-        border-bottom: 1px solid #e9ecef;
-        align-items: center;
-        transition: background 0.2s;
-    }
-
-        .payment-item:hover {
-            background: #f8f9fa;
-        }
-
-        .payment-item:last-child {
-            border-bottom: none;
-        }
-
-    .payment-date,
-    .payment-amount,
-    .payment-method,
-    .payment-reference {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 0.9rem;
-    }
-
-    .payment-reference {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .status-badge {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0.4rem 0.75rem;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .payment-actions {
-        display: flex;
-        gap: 0.25rem;
-    }
-
-    .btn-action {
-        background: none;
-        border: none;
-        cursor: pointer;
-        padding: 0.5rem;
-        border-radius: 6px;
-        transition: all 0.2s;
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .btn-view {
-        color: #3498db;
-    }
-
-        .btn-view:hover {
-            background: #3498db;
-            color: white;
-        }
-
-    .btn-edit {
-        color: #f39c12;
-    }
-
-        .btn-edit:hover {
-            background: #f39c12;
-            color: white;
-        }
-
-    .btn-delete {
-        color: #e74c3c;
-    }
-
-        .btn-delete:hover {
-            background: #e74c3c;
-            color: white;
-        }
-
-    /* Status Colors */
-    .status-completed {
-        background: #d4edda;
-        color: #155724;
-    }
-
-    .status-pending {
-        background: #fff3cd;
-        color: #856404;
-    }
-
-    .status-failed {
-        background: #f8d7da;
-        color: #721c24;
-    }
-
-    .status-refunded {
-        background: #e2e3e5;
-        color: #383d41;
-    }
-
-    .status-processing {
-        background: #cce7ff;
-        color: #004085;
-    }
-
-    /* No Payments State */
-    .no-payments {
-        text-align: center;
-        padding: 3rem;
-        color: #6c757d;
-    }
-
-        .no-payments .fas {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            color: #bdc3c7;
-        }
-
-    /* Modal Styling */
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        z-index: 1000;
-    }
-
-    .modal-content {
-        background: white;
-        border-radius: 12px;
-        width: 90%;
-        max-width: 600px;
-        max-height: 90vh;
-        overflow-y: auto;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    .confirmation-modal {
-        max-width: 500px;
-    }
-
-    .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1.5rem;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-        .modal-header h5 {
-            margin: 0;
-            color: #2c3e50;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-    .close-btn {
-        background: none;
-        border: none;
-        font-size: 1.5rem;
-        cursor: pointer;
-        color: #6c757d;
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-        .close-btn:hover {
-            background: #f8f9fa;
-        }
-
-    .modal-body {
-        padding: 1.5rem;
-    }
-
-    .detail-section {
-        margin-bottom: 2rem;
-    }
-
-        .detail-section h6 {
-            color: #2c3e50;
-            margin-bottom: 1rem;
-            font-size: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-    .detail-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 1rem;
-    }
-
-    .detail-item {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-
-        .detail-item.full-width {
-            grid-column: 1 / -1;
-        }
-
-    .detail-label {
-        font-weight: 600;
-        color: #6c757d;
-        font-size: 0.9rem;
-    }
-
-    .detail-value {
-        color: #2c3e50;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .detail-notes {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 6px;
-        border-left: 4px solid #3498db;
-        white-space: pre-wrap;
-    }
-
-    .payment-preview {
-        background: #f8f9fa;
-        padding: 1rem;
-        border-radius: 6px;
-        margin: 1rem 0;
-        border-left: 4px solid #e74c3c;
-    }
-
-    .payment-meta {
-        font-size: 0.9rem;
-        color: #6c757d;
-        margin-top: 0.25rem;
-    }
-
-    .warning-text {
-        color: #e74c3c;
-        font-weight: 500;
-        text-align: center;
-        margin-top: 1rem;
-    }
-
-    .modal-footer {
-        padding: 1rem 1.5rem;
-        border-top: 1px solid #e9ecef;
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-    }
-
-    /* Validation Styling */
-    .validation-message {
-        color: #e74c3c;
-        font-size: 0.8rem;
-        margin-top: 0.25rem;
-        display: block;
-    }
-
-    /* Responsive Design */
-    @@media (max-width: 1024px) {
-        .entry-container {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @@media (max-width: 768px) {
-        .payment-container {
-            padding: 0.5rem;
-        }
-
-        .tabs-header {
-            flex-direction: column;
-        }
-
-        .tab-button {
-            justify-content: center;
-        }
-
-        .form-row {
-            grid-template-columns: 1fr;
-        }
-
-        .history-controls {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .search-box {
-            max-width: none;
-        }
-
-        .payment-list-header,
-        .payment-item {
-            grid-template-columns: 1fr 1fr;
-            gap: 0.5rem;
-        }
-
-            .payment-list-header span:nth-child(3),
-            .payment-list-header span:nth-child(4),
-            .payment-list-header span:nth-child(5),
-            .payment-item span:nth-child(3),
-            .payment-item span:nth-child(4) {
-                display: none;
-            }
-
-        .payment-actions {
-            grid-column: 1 / -1;
-            justify-content: center;
-            margin-top: 0.5rem;
-        }
-
-        .detail-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .modal-footer {
-            flex-direction: column;
-        }
-
-        .btn {
-            min-width: auto;
-            width: 100%;
-        }
-    }
-</style>

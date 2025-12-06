@@ -1,0 +1,72 @@
+@using finance.Services
+
+<div class="correlation-card">
+    <div class="card-header">
+        <h3 class="card-title">@Correlation.Metric1 ? @Correlation.Metric2</h3>
+        <span class="strength-badge" style="@GetStrengthStyle()">@Correlation.Strength</span>
+    </div>
+    
+    <div class="card-body">
+        <div class="correlation-value-section">
+            <div class="correlation-number @GetCorrelationClass()">
+                @($"{Correlation.CorrelationValue:F2}")
+            </div>
+            <div class="correlation-trend @GetTrendClass()">
+                @Correlation.Trend
+            </div>
+        </div>
+        
+        <div class="correlation-description">
+            <p>@Correlation.Description</p>
+        </div>
+
+        <div class="correlation-bar">
+            <div class="bar-fill" style="width: @($"{Math.Abs(Correlation.CorrelationValue) * 100}%"); background-color: @GetBarColor();"></div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public CorrelationService.CorrelationPair? Correlation { get; set; }
+
+    private string GetStrengthStyle()
+    {
+        return Correlation?.Strength switch
+        {
+            "Very Strong" => "background-color: #dbeafe; color: #3b82f6;",
+            "Strong" => "background-color: #dbeafe; color: #3b82f6;",
+            "Moderate" => "background-color: #f3f4f6; color: #6b7280;",
+            _ => "background-color: #f3f4f6; color: #6b7280;"
+        };
+    }
+
+    private string GetCorrelationClass()
+    {
+        if (Correlation?.CorrelationValue >= 0.8m)
+            return "very-strong";
+        if (Correlation?.CorrelationValue >= 0.6m)
+            return "strong";
+        if (Correlation?.CorrelationValue >= 0.4m)
+            return "moderate";
+        return "weak";
+    }
+
+    private string GetTrendClass()
+    {
+        return Correlation?.CorrelationValue < 0 ? "negative" : "positive";
+    }
+
+    private string GetBarColor()
+    {
+        if (Correlation?.CorrelationValue >= 0.8m)
+            return "#3b82f6";
+        if (Correlation?.CorrelationValue >= 0.6m)
+            return "#3b82f6";
+        if (Correlation?.CorrelationValue >= 0.4m)
+            return "#6b7280";
+        if (Correlation?.CorrelationValue >= 0)
+            return "#6b7280";
+        return "#dc2626";
+    }
+}

@@ -1,0 +1,1205 @@
+/* ===================================================================
+   PAYMENT TRACKING STYLES
+   =================================================================== */
+
+.payment-container {
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    background: var(--gray-50);
+    display: flex;
+    flex-direction: column;
+}
+
+/* ========== TOP HEADER WITH USER PROFILE ========== */
+.top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: 1rem 1.5rem;
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    flex-shrink: 0;
+    box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-left {
+    flex: 1;
+}
+
+.header-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    letter-spacing: -0.02em;
+}
+
+/* ========== USER PROFILE SECTION ========== */
+.user-profile-section {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--gray-200);
+}
+
+.user-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #1e40af);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.user-name {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--gray-900);
+    white-space: nowrap;
+}
+
+.user-role {
+    margin: 0;
+    font-size: 0.7rem;
+    color: var(--gray-500);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* ========== TABS CONTAINER ========== */
+.tabs-container {
+    background: white;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    margin: 1.5rem;
+    margin-top: 1.5rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+    border: 1px solid var(--gray-200);
+}
+
+.tabs-header {
+    display: flex;
+    background: var(--gray-50);
+    border-bottom: 2px solid var(--gray-200);
+    padding: 0;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+    .tabs-header::-webkit-scrollbar {
+        display: none;
+    }
+
+.tab-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--gray-500);
+    transition: all var(--transition-fast);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+    .tab-button:hover {
+        color: var(--gray-700);
+        background: rgba(59, 130, 246, 0.05);
+    }
+
+    .tab-button.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background: white;
+        font-weight: 700;
+    }
+
+.tab-icon {
+    font-size: 1.1rem;
+}
+
+.tab-badge {
+    background: var(--danger);
+    color: white;
+    border-radius: 10px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    min-width: 22px;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ========== STATUS BADGE STYLES ========== */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 85px;
+    justify-content: center;
+    position: relative;
+}
+
+.status-badge::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-right: 0.25rem;
+}
+
+.status-active {
+    background: transparent;
+    color: var(--gray-900);
+}
+
+.status-active::before {
+    background-color: #10b981;
+}
+
+.status-completed {
+    background: transparent;
+    color: var(--gray-900);
+}
+
+.status-completed::before {
+    background-color: #3b82f6;
+}
+
+.status-pending {
+    background: transparent;
+    color: var(--gray-900);
+    border: 1px solid var(--gray-300);
+}
+
+.status-pending::before {
+    background-color: #f59e0b;
+}
+
+.status-failed {
+    background: transparent;
+    color: var(--gray-900);
+    border: 1px solid var(--gray-300);
+}
+
+.status-failed::before {
+    background-color: #ef4444;
+}
+
+/* ========== STATUS CONTAINER & BADGE CIRCLE ========== */
+.status-container {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge-circle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--gray-900);
+    letter-spacing: 0.3px;
+}
+
+.status-badge-circle.status-active {
+    background: #10b981;
+}
+
+.status-badge-circle.status-completed {
+    background: #3b82f6;
+}
+
+.status-badge-circle.status-pending {
+    background: #f59e0b;
+}
+
+.status-badge-circle.status-failed {
+    background: #ef4444;
+}
+
+.tabs-content {
+    padding: 2rem;
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 400px;
+}
+
+.tab-pane {
+    display: none;
+    flex: 1;
+}
+
+    .tab-pane.active {
+        display: flex;
+        flex-direction: column;
+    }
+
+/* ========== FORM STYLES ========== */
+.form-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    padding: 2rem;
+    flex: 1;
+    border: 1px solid var(--gray-200);
+}
+
+.payment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.form-section {
+    padding: 1.5rem;
+    background: var(--gray-50);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+}
+
+    .form-section h4 {
+        margin: 0 0 1.5rem 0;
+        color: var(--gray-900);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.05rem;
+        border-bottom: 2px solid var(--primary);
+        padding-bottom: 0.75rem;
+        font-weight: 700;
+    }
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 0;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: var(--gray-700);
+    font-size: 0.9rem;
+}
+
+    .form-label.required::after {
+        content: " *";
+        color: var(--danger);
+    }
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    transition: all var(--transition-fast);
+    box-sizing: border-box;
+    background: white;
+}
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--gray-200);
+    flex-wrap: wrap;
+}
+
+/* ========== HISTORY TAB STYLES ========== */
+.history-controls {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    align-items: center;
+    padding: 1rem;
+    background: var(--gray-50);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+}
+
+.search-box {
+    flex: 1;
+    min-width: 250px;
+    display: flex;
+    align-items: center;
+}
+
+.search-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    box-sizing: border-box;
+    transition: all var(--transition-fast);
+    height: 40px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-controls {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.filter-select {
+    padding: 0.75rem 1rem;
+    border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius-md);
+    background: white;
+    font-size: 0.9rem;
+    cursor: pointer;
+    min-width: 150px;
+    box-sizing: border-box;
+    transition: all var(--transition-fast);
+    font-weight: 500;
+    color: var(--gray-700);
+    height: 40px;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.btn-export {
+    flex-shrink: 0;
+    white-space: nowrap;
+    height: 40px;
+    padding: 0.5rem 1rem;
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.btn-export:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+    transform: translateY(-2px);
+}
+
+.btn-export:active {
+    transform: translateY(0);
+}
+
+/* ========== LOAN SUMMARY STYLES ========== */
+.loan-summary-section {
+    margin-bottom: 2rem;
+}
+
+.loan-summary-section h3 {
+    margin: 0 0 1.5rem 0;
+    color: var(--gray-900);
+    font-size: 1.25rem;
+    font-weight: 700;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--primary);
+}
+
+.loan-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--gray-200);
+}
+
+.loan-summary-table thead {
+    background: linear-gradient(135deg, var(--gray-100), var(--gray-50));
+    border-bottom: 2px solid var(--gray-300);
+}
+
+.loan-summary-table th {
+    padding: 1.125rem 1.5rem;
+    text-align: left;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--gray-700);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.loan-summary-table tbody tr {
+    border-bottom: 1px solid var(--gray-100);
+    transition: background-color var(--transition-fast);
+}
+
+.loan-summary-table tbody tr:hover {
+    background: var(--gray-50);
+}
+
+.loan-summary-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.loan-summary-table td {
+    padding: 1.125rem 1.5rem;
+    color: var(--gray-700);
+    font-size: var(--font-size-sm);
+    vertical-align: middle;
+}
+
+.loan-summary-table td.amount-success {
+    color: var(--gray-700);
+    font-weight: 700;
+}
+
+.loan-summary-table td.amount-danger {
+    color: var(--gray-700);
+    font-weight: 700;
+}
+
+.payment-export-content {
+    background: white;
+    border-radius: var(--radius-lg);
+}
+
+.payment-list-container {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    flex: 1;
+    min-height: 300px;
+}
+
+.payment-list-header {
+    display: grid;
+    grid-template-columns: 1fr 0.8fr 0.75fr 0.9fr 1fr 0.8fr 0.9fr;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: var(--gray-100);
+    color: var(--gray-700);
+    font-weight: 700;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid var(--gray-300);
+}
+
+.payment-item {
+    display: grid;
+    grid-template-columns: 1fr 0.8fr 0.75fr 0.9fr 1fr 0.8fr 0.9fr;
+    gap: 0.75rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--gray-100);
+    align-items: center;
+    transition: background var(--transition-fast);
+}
+
+    .payment-item:hover {
+        background: var(--gray-50);
+    }
+
+    .payment-item:last-child {
+        border-bottom: none;
+    }
+
+
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--gray-300);
+    background: white;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    color: var(--gray-600);
+    font-size: 0.9rem;
+}
+
+.btn-action:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-light);
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-action:disabled {
+    color: var(--gray-300);
+    border-color: var(--gray-200);
+    cursor: not-allowed;
+}
+
+.btn-action i {
+    font-size: 0.95rem;
+}
+
+.btn-sm {
+    padding: 0.4rem 0.6rem !important;
+    font-size: 0.8rem !important;
+    min-width: 32px;
+    height: 32px;
+    justify-content: center;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1.5px solid var(--gray-300);
+    color: var(--gray-600);
+    transition: all var(--transition-fast);
+}
+
+    .btn-outline:hover {
+        background: var(--gray-50);
+        border-color: var(--primary);
+        color: var(--primary);
+        box-shadow: var(--shadow-sm);
+    }
+
+.no-payments {
+    text-align: center;
+    padding: 3rem;
+    color: var(--gray-500);
+}
+
+/* ========== MODAL STYLES ========== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(2px);
+    padding: 1rem;
+}
+
+.modal-content {
+    background: white;
+    border-radius: var(--radius-xl);
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-xl);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--gray-200);
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+}
+
+    .modal-header h4 {
+        margin: 0;
+        color: var(--gray-900);
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: var(--gray-500);
+    padding: 0;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+}
+
+    .close-btn:hover {
+        color: var(--gray-900);
+        background: var(--gray-100);
+    }
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.detail-section {
+    margin-bottom: 2rem;
+}
+
+.detail-section h5 {
+    margin: 0 0 1rem 0;
+    color: var(--gray-900);
+    font-size: 1rem;
+    font-weight: 700;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--gray-200);
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--gray-100);
+}
+
+    .detail-row:last-child {
+        border-bottom: none;
+    }
+
+.detail-label {
+    font-weight: 600;
+    color: var(--gray-600);
+    font-size: 0.9rem;
+}
+
+.detail-value {
+    color: var(--gray-900);
+    text-align: right;
+    max-width: 60%;
+    word-break: break-word;
+    font-weight: 500;
+}
+
+.amount-highlight {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.amount-success {
+    color: var(--success);
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.amount-danger {
+    color: var(--danger);
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.progress-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    justify-content: flex-end;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--gray-200);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    max-width: 150px;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: all var(--transition-base);
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+}
+
+.progress-text {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 45px;
+    text-align: right;
+}
+
+.modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--gray-200);
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    position: sticky;
+    bottom: 0;
+    background: white;
+}
+
+/* ========== LOAN CARD STYLES ========== */
+.loan-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: all var(--transition-base);
+    border: 1px solid var(--gray-200);
+    border-left: 4px solid var(--primary);
+}
+
+.loan-card:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+    border-left-color: var(--primary-dark);
+}
+
+.loan-card-header {
+    background: linear-gradient(135deg, var(--gray-50), var(--gray-100));
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--gray-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.loan-card-header h4 {
+    margin: 0;
+    color: var(--gray-900);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.loan-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.375rem 0.875rem;
+    border-radius: 20px;
+    font-size: 0.775rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.loan-status-paid {
+    background: var(--gray-100);
+    color: var(--gray-700);
+    border: 1px solid var(--gray-300);
+}
+
+.loan-status-progress {
+    background: var(--gray-100);
+    color: var(--gray-700);
+    border: 1px solid var(--gray-300);
+}
+
+.loan-status-new {
+    background: var(--gray-100);
+    color: var(--gray-700);
+    border: 1px solid var(--gray-300);
+}
+
+/* Status Badge Circle Styles for Loan Table */
+.status-badge-circle.loan-status-paid {
+    background: #10b981;
+}
+
+.status-badge-circle.loan-status-progress {
+    background: #f59e0b;
+}
+
+.status-badge-circle.loan-status-new {
+    background: #9ca3af;
+}
+
+.loan-card-body {
+    padding: 1.5rem;
+}
+
+.loan-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--gray-100);
+}
+
+.loan-row:last-of-type {
+    border-bottom: none;
+}
+
+.loan-label {
+    color: var(--gray-600);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.loan-value {
+    color: var(--gray-900);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.loan-value.loan-paid {
+    color: var(--success);
+}
+
+.loan-value.loan-remaining {
+    color: var(--danger);
+}
+
+.loan-progress-container {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--gray-100);
+}
+
+.loan-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--gray-600);
+}
+
+.loan-percentage {
+    color: var(--primary);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+.loan-progress-bar {
+    width: 100%;
+    height: 8px;
+    background: var(--gray-200);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.loan-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    transition: width var(--transition-base);
+    border-radius: 4px;
+}
+
+/* ========== RESPONSIVE STYLES ========== */
+@media (max-width: 768px) {
+    .payment-container {
+        padding: 0;
+    }
+
+    .top-header {
+        padding: 1rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .header-title {
+        font-size: 1.25rem;
+    }
+
+    .user-profile-section {
+        padding-left: 0.5rem;
+        border-left: none;
+        width: 100%;
+    }
+
+    .tabs-container {
+        margin: 0.75rem;
+        margin-top: 0.75rem;
+        border-radius: var(--radius-lg);
+    }
+
+    .tabs-content {
+        padding: 1.5rem;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+
+    .form-card {
+        padding: 1.5rem;
+    }
+
+    .form-section {
+        padding: 1.25rem;
+    }
+
+    .history-controls {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 0.75rem;
+    }
+
+    .search-box {
+        min-width: 100%;
+    }
+
+    .filter-controls {
+        flex-direction: row;
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+
+    .filter-select {
+        flex: 1;
+        min-width: auto;
+        padding-bottom:2px;
+    }
+
+    .btn-export {
+        width: 100%;
+    }
+
+    .loan-summary-table {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-list-header {
+        display: none;
+    }
+
+    .payment-item {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        padding: 1rem;
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius-lg);
+        margin-bottom: 0.75rem;
+        background: white;
+    }
+
+    .col-actions {
+        justify-content: flex-start;
+        margin-top: 0.5rem;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+        gap: 0.75rem;
+    }
+
+        .form-actions .btn {
+            width: 100%;
+            min-width: auto;
+        }
+
+    .btn {
+        min-width: 100px;
+        padding: 0.75rem 1rem;
+    }
+
+    .modal-content {
+        width: 95%;
+        margin: 1rem;
+    }
+
+    .detail-row {
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .detail-value {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .progress-container {
+        justify-content: flex-start;
+        margin-top: 0.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-title {
+        font-size: 1.1rem;
+    }
+
+    .tab-button {
+        padding: 0.75rem 1rem;
+        font-size: 0.8rem;
+    }
+
+    .btn-action {
+        width: 28px;
+        height: 28px;
+    }
+
+    .btn-sm {
+        padding: 0.3rem 0.5rem !important;
+        font-size: 0.75rem !important;
+        min-width: 28px;
+        height: 28px;
+    }
+
+    .action-buttons {
+        gap: 0.25rem;
+    }
+
+    .loan-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .loan-status {
+        align-self: flex-start;
+    }
+
+    .tabs-content {
+        padding: 1rem;
+    }
+
+    .payment-list-header {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-item {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========== PRINT STYLES ========== */
+@media print {
+    .top-header,
+    .tabs-header,
+    .form-actions,
+    .history-controls,
+    .col-actions,
+    .modal-overlay {
+        display: none !important;
+    }
+
+    .tabs-container {
+        box-shadow: none;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .form-card,
+    .payment-list-container,
+    .loan-summary-section {
+        box-shadow: none;
+        border: 1px solid var(--gray-300);
+    }
+
+    .payment-export-content {
+        background: white;
+    }
+
+    .loan-card {
+        page-break-inside: avoid;
+        border: 1px solid var(--gray-300);
+    }
+
+    .payment-item {
+        page-break-inside: avoid;
+    }
+}

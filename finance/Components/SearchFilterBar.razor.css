@@ -1,0 +1,345 @@
+/* ========== SEARCH FILTER SECTION ========== */
+.search-filter-section {
+    background: white;
+    padding: 1.5rem;
+    margin: 1.5rem 1.5rem 0 1.5rem;
+    border-radius: 12px;
+    border: 1px solid #f0f4f8;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.search-filter-container {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+}
+
+/* ========== SEARCH BOX ========== */
+.search-box {
+    position: relative;
+    flex: 1;
+    min-width: 250px;
+    max-width: 400px;
+}
+
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: #9ca3af;
+    pointer-events: none;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    transition: all 0.3s ease;
+    color: #334155;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    background: #fafbfc;
+}
+
+.search-input::placeholder {
+    color: #9ca3af;
+}
+
+.clear-search {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    transition: all 0.2s ease;
+}
+
+.clear-search:hover {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.clear-search svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ========== FILTER CONTROLS ========== */
+.filter-controls {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.filter-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.filter-select {
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    cursor: pointer;
+    min-width: 140px;
+    color: #334155;
+    transition: all 0.3s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 16px;
+    padding-right: 32px;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-select:hover {
+    border-color: #cbd5e1;
+}
+
+/* ========== CLEAR FILTERS BUTTON ========== */
+.btn-clear-filters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-clear-filters:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #334155;
+}
+
+.btn-clear-filters:active {
+    background: #cbd5e1;
+}
+
+.btn-clear-filters svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ========== ACTION BUTTONS SLOT ========== */
+.action-buttons-slot {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-end;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* ========== ADD BUTTON ========== */
+.btn-add-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    background: #3b82f6;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.btn-add-primary:hover {
+    background: #2563eb;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.btn-add-primary:active {
+    background: #1d4ed8;
+}
+
+.btn-add-primary svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ========== SEARCH RESULTS INFO ========== */
+.search-results-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.results-count {
+    font-size: 0.9rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+/* ========== RESPONSIVE DESIGN ========== */
+@media (max-width: 1024px) {
+    .search-filter-container {
+        gap: 0.75rem;
+    }
+
+    .filter-controls {
+        gap: 0.75rem;
+    }
+
+    .search-box {
+        min-width: 200px;
+        max-width: none;
+    }
+
+    .filter-select {
+        min-width: 120px;
+    }
+
+    .action-buttons-slot {
+        margin-left: auto;
+    }
+
+    .btn-add-primary {
+        margin-left: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .search-filter-section {
+        margin: 1rem 1rem 0 1rem;
+        padding: 1rem;
+    }
+
+    .search-filter-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .search-box {
+        min-width: 100%;
+        max-width: none;
+        order: 1;
+    }
+
+    .filter-controls {
+        flex-direction: column;
+        align-items: stretch;
+        order: 2;
+    }
+
+    .filter-group {
+        width: 100%;
+    }
+
+    .filter-select {
+        width: 100%;
+        min-width: auto;
+    }
+
+    .btn-clear-filters {
+        width: 100%;
+        justify-content: center;
+        order: 3;
+    }
+
+    .action-buttons-slot {
+        width: 100%;
+        margin-left: 0;
+        order: 4;
+    }
+
+    .btn-add-primary {
+        width: 100%;
+        justify-content: center;
+        margin-left: 0;
+        order: 5;
+    }
+
+    .search-results-info {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .search-filter-section {
+        margin: 0.75rem;
+        padding: 0.75rem;
+        border-radius: 8px;
+    }
+
+    .search-box {
+        min-width: 100%;
+    }
+
+    .filter-label {
+        font-size: 0.8rem;
+    }
+
+    .search-input,
+    .filter-select {
+        font-size: 16px;
+        padding: 12px;
+    }
+
+    .btn-clear-filters,
+    .btn-add-primary {
+        font-size: 13px;
+        padding: 10px 12px;
+    }
+
+    .action-buttons-slot {
+        width: 100%;
+    }
+}

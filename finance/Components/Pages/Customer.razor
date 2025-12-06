@@ -1,58 +1,40 @@
-@* Pages/CustomerManagement.razor *@
-@page "/customer"
+﻿@page "/customer"
 @using Microsoft.AspNetCore.Components
+@using finance.Components
+@using finance.Services
 @inject IJSRuntime JSRuntime
+@inject PaymentService PaymentService
 
 <PageTitle>Customer Management</PageTitle>
 
 <div class="customer-management">
-    <!-- Header Section -->
-    <div class="header-section">
-        <div class="header-content">
-            <h1>Customer Management</h1>
+    <!-- Top Header with Title and User Profile -->
+    <div class="top-header">
+        <div class="header-left">
+            <h1 class="header-title">Customer Management</h1>
+        </div>
+        <div class="user-profile-section">
+            <div class="user-avatar">A</div>
+            <div class="user-info">
+                <p class="user-name">Admin User</p>
+                <p class="user-role">Administrator</p>
+            </div>
         </div>
     </div>
 
     <!-- Search, Filter and Add Customer Section -->
     <div class="search-filter-add-section">
-        <div class="search-filter-container">
-            <div class="search-box">
-                <i class="fas fa-search"></i>
-                <input type="text" placeholder="Search customers"
-                       class="search-input" @bind="SearchTerm" @oninput="HandleSearch" />
-                @if (!string.IsNullOrEmpty(SearchTerm))
-                {
-                    <button class="clear-search" @onclick="ClearSearch" type="button">
-                        <i class="fas fa-times"></i>
-                    </button>
-                }
-            </div>
-            <div class="filter-controls">
-                <div class="filter-group">
-                    <label>Status:</label>
-                    <select class="form-select" @bind="StatusFilter">
-                        <option value="">All Status</option>
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                        <option value="Archived">Archived</option>
-                    </select>
-                </div>
-                <div class="filter-group">
-                    <label>Sort By:</label>
-                    <select class="form-select" @bind="SortBy">
-                        <option value="name">Name</option>
-                        <option value="email">Email</option>
-                        <option value="city">City</option>
-                        <option value="recent">Recent</option>
-                    </select>
-                </div>
-            </div>
-        </div>
-        <div class="add-customer-container">
-            <button class="btn btn-primary add-customer-btn" @onclick="ShowAddCustomerModal" type="button">
-                <i class="fas fa-plus"></i> Add Customer
-            </button>
-        </div>
+        <SearchFilterBar SearchPlaceholder="Search by name, email, or ID..."
+                        SearchTerm="@searchTerm"
+                        OnSearchTermChanged="@OnSearchTermChanged"
+                        SelectedFilters="@selectedFilters"
+                        OnFilterChanged="@OnFilterChanged"
+                        FilterOptions="@filterOptions"
+                        ResultsCount="@FilteredCustomers.Count()"
+                        ShowResultsInfo="true"
+                        ShowAddButton="true"
+                        AddButtonText="Add Customer"
+                        OnAddButtonClicked="ShowAddCustomerModal" />
     </div>
 
     <!-- Customers Table -->
@@ -65,13 +47,16 @@
                         <th>Customer</th>
                         <th>Contact Information</th>
                         <th>Location</th>
-                        <th>Status</th>
-                        <th>Actions</th>
+                        <th>Employment</th>
+                        <th>Teller Name</th>
+                        <th>Payments</th>
+                        <th class="th-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var customer in FilteredCustomers)
                     {
+                        var customerPayments = PaymentService.GetPaymentsByCustomer(customer.Name);
                         <tr>
                             <td data-label="Customer">
                                 <div class="customer-name">
@@ -94,25 +79,53 @@
                                 </div>
                             </td>
                             <td data-label="Location">
-                                <div class="location-info">
-                                    @if (!string.IsNullOrEmpty(customer.City))
+                                @{
+                                    if (string.IsNullOrEmpty(customer.City))
                                     {
-                                        <div class="location-item">
-                                            <i class="fas fa-map-marker-alt"></i>
-                                            <span>@customer.City, @customer.State</span>
+                                        <div class="location-info">
+                                            <div class="text-muted">No address</div>
                                         </div>
-                                        <div class="text-muted">@customer.ZipCode</div>
                                     }
                                     else
                                     {
-                                        <div class="text-muted">No address</div>
+                                        <div class="location-info">
+                                            <div class="location-item">
+                                                <i class="fas fa-map-marker-alt"></i>
+                                                <span>@customer.City, @customer.State</span>
+                                            </div>
+                                            <div class="text-muted">@customer.ZipCode</div>
+                                        </div>
+                                    }
+                                }
+                            </td>
+                            <td data-label="Employment">
+                                <div class="employment-info">
+                                    <span class="employment-status @(customer.IsEmployed ? "employed" : "unemployed")">
+                                        @(customer.IsEmployed ? "Employed" : "Unemployed")
+                                    </span>
+                                </div>
+                            </td>
+                            <td data-label="Teller Name">
+                                <div class="admin-name-cell">
+                                    <strong>@(string.IsNullOrEmpty(customer.AdminName) ? "Unassigned" : customer.AdminName)</strong>
+                                </div>
+                            </td>
+                            <td data-label="Payments">
+                                <div class="payments-info">
+                                    @if (customerPayments.Any())
+                                    {
+                                        <span class="payment-badge payment-active">@customerPayments.Count Payment(s)</span>
+                                        <div class="payment-details-small">
+                                            Total:₱ @customerPayments.Sum(p => p.Amount).ToString("N2")
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="payment-badge payment-none">No Payments</span>
                                     }
                                 </div>
                             </td>
-                            <td data-label="Status">
-                                <span class="badge @GetStatusBadgeClass(customer.Status)">@customer.Status</span>
-                            </td>
-                            <td data-label="Actions">
+                            <td data-label="Actions" class="td-actions">
                                 <div class="action-buttons">
                                     <button class="btn btn-sm btn-outline" title="View Details" @onclick="(() => ViewCustomer(customer))">
                                         <i class="fas fa-eye"></i>
@@ -120,9 +133,12 @@
                                     <button class="btn btn-sm btn-outline" title="Edit Customer" @onclick="(() => EditCustomer(customer))">
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <button class="btn btn-sm btn-outline btn-warning" title="Archive Customer" @onclick="(() => ShowArchiveConfirmation(customer))">
-                                        <i class="fas fa-archive"></i>
-                                    </button>
+                                    @if (customerPayments.Any())
+                                    {
+                                        <button class="btn btn-sm btn-outline" title="View Payments" @onclick="(() => ViewPayments(customer, customerPayments))">
+                                            <i class="fas fa-receipt"></i>
+                                        </button>
+                                    }
                                 </div>
                             </td>
                         </tr>
@@ -135,34 +151,91 @@
             <div class="empty-state">
                 <i class="fas fa-users empty-icon"></i>
                 <h3>No customers found</h3>
-                <p>@(string.IsNullOrEmpty(SearchTerm) ? "Get started by adding your first customer." : "Try adjusting your search or filter criteria.")</p>
-                @if (string.IsNullOrEmpty(SearchTerm))
-                {
-                    <button class="btn btn-primary" @onclick="ShowAddCustomerModal" type="button">
-                        <i class="fas fa-plus"></i> Add Customer
-                    </button>
-                }
-                else
-                {
-                    <button class="btn btn-outline" @onclick="ClearSearch" type="button">
-                        Clear Search
-                    </button>
-                }
+                <p>@(string.IsNullOrEmpty(searchTerm) ? "Get started by adding your first customer." : "Try adjusting your search or filter criteria.")</p>
+            </div>
+        }
+
+        <!-- Pagination -->
+        @if (FilteredCustomers.Any() && TotalPages > 1)
+        {
+            <div class="pagination">
+                <button class="btn btn-outline" @onclick="PreviousPage" disabled="@(CurrentPage == 1)" type="button">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </button>
+                <span class="page-info">Page @CurrentPage of @TotalPages</span>
+                <button class="btn btn-outline" @onclick="NextPage" disabled="@(CurrentPage == TotalPages)" type="button">
+                    Next <i class="fas fa-chevron-right"></i>
+                </button>
             </div>
         }
     </div>
 
-    <!-- Pagination -->
-    @if (FilteredCustomers.Any() && TotalPages > 1)
+    <!-- Payments Modal -->
+    @if (showPaymentsModal && selectedCustomer != null && selectedPayments != null)
     {
-        <div class="pagination">
-            <button class="btn btn-outline" @onclick="PreviousPage" disabled="@(CurrentPage == 1)" type="button">
-                <i class="fas fa-chevron-left"></i> Previous
-            </button>
-            <span class="page-info">Page @CurrentPage of @TotalPages</span>
-            <button class="btn btn-outline" @onclick="NextPage" disabled="@(CurrentPage == TotalPages)" type="button">
-                Next <i class="fas fa-chevron-right"></i>
-            </button>
+        <div class="modal-overlay">
+            <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header bg-dark text-white">
+                    <h3>Payments for @selectedCustomer.Name</h3>
+                    <button class="btn-close btn-close-white" @onclick="ClosePaymentsModal" type="button" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    @if (selectedPayments.Any())
+                    {
+                        <div class="payments-list">
+                            @foreach (var payment in selectedPayments.OrderByDescending(p => p.Date))
+                            {
+                                <div class="payment-card">
+                                    <div class="payment-row">
+                                        <span class="payment-label">Date:</span>
+                                        <span class="payment-value">@payment.Date.ToString("MMM dd, yyyy")</span>
+                                    </div>
+                                    <div class="payment-row">
+                                        <span class="payment-label">Amount:</span>
+                                        <span class="payment-value">₱@payment.Amount.ToString("N2")</span>
+                                    </div>
+                                    <div class="payment-row">
+                                        <span class="payment-label">Method:</span>
+                                        <span class="payment-value">@payment.Method</span>
+                                    </div>
+                                    <div class="payment-row">
+                                        <span class="payment-label">Reference:</span>
+                                        <span class="payment-value">@payment.Reference</span>
+                                    </div>
+                                    <div class="payment-row">
+                                        <span class="payment-label">Admin:</span>
+                                        <span class="payment-value">@payment.AdminName</span>
+                                    </div>
+                                    <div class="payment-row">
+                                        <span class="payment-label">Status:</span>
+                                        <span class="payment-value">
+                                            <span class="status-badge @GetPaymentStatusClass(payment.Status)">
+                                                @payment.Status
+                                            </span>
+                                        </span>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(payment.Description))
+                                    {
+                                        <div class="payment-row">
+                                            <span class="payment-label">Description:</span>
+                                            <span class="payment-value">@payment.Description</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="no-payments-msg">No payment records found.</p>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" @onclick="ClosePaymentsModal" type="button">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
         </div>
     }
 
@@ -170,59 +243,138 @@
     @if (showAddCustomerModal)
     {
         <div class="modal-overlay">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content" style="max-width: 800px; max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header bg-dark text-white">
                     <h3>Add New Customer</h3>
-                    <button class="btn btn-sm btn-outline" @onclick="CloseAddCustomerModal" type="button">
-                        <i class="fas fa-times"></i>
-                    </button>
+                    <button class="btn-close btn-close-white" @onclick="CloseAddCustomerModal" type="button" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form class="customer-form" @onsubmit="HandleAddCustomer">
-                        <div class="form-group">
-                            <label for="customerName">Full Name *</label>
-                            <input type="text" id="customerName" class="form-control"
-                                   @bind="newCustomer.Name" placeholder="Enter customer full name" required />
+                    <form class="customer-form">
+                        <div class="form-divider"><h5>Personal Information</h5></div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="customerFirstName">First Name *</label>
+                                <input type="text" id="customerFirstName" class="form-control" @bind="newCustomer.FirstName" placeholder="Enter first name" />
+                            </div>
+                            <div class="form-group">
+                                <label for="customerMiddleName">Middle Name</label>
+                                <input type="text" id="customerMiddleName" class="form-control" @bind="newCustomer.MiddleName" placeholder="Enter middle name" />
+                            </div>
+                            <div class="form-group">
+                                <label for="customerLastName">Last Name *</label>
+                                <input type="text" id="customerLastName" class="form-control" @bind="newCustomer.LastName" placeholder="Enter last name" />
+                            </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="customerEmail">Email Address *</label>
-                                <input type="email" id="customerEmail" class="form-control"
-                                       @bind="newCustomer.Email" placeholder="Enter email address" required />
+                                <input type="email" id="customerEmail" class="form-control" @bind="newCustomer.Email" placeholder="Enter email address" />
                             </div>
                             <div class="form-group">
                                 <label for="customerPhone">Phone Number</label>
-                                <input type="tel" id="customerPhone" class="form-control"
-                                       @bind="newCustomer.Phone" placeholder="Enter phone number" />
+                                <input type="tel" id="customerPhone" class="form-control" @bind="newCustomer.Phone" placeholder="Enter phone number" />
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="customerCity">City</label>
-                                <input type="text" id="customerCity" class="form-control"
-                                       @bind="newCustomer.City" placeholder="Enter city" />
+                                <input type="text" id="customerCity" class="form-control" @bind="newCustomer.City" placeholder="Enter city" />
                             </div>
                             <div class="form-group">
                                 <label for="customerState">State/Province</label>
-                                <input type="text" id="customerState" class="form-control"
-                                       @bind="newCustomer.State" placeholder="Enter state/province" />
+                                <input type="text" id="customerState" class="form-control" @bind="newCustomer.State" placeholder="Enter state/province" />
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label for="customerZipCode">Zip Code</label>
-                            <input type="text" id="customerZipCode" class="form-control"
-                                   @bind="newCustomer.ZipCode" placeholder="Enter zip code" />
+                            <input type="text" id="customerZipCode" class="form-control" @bind="newCustomer.ZipCode" placeholder="Enter zip code" />
                         </div>
 
+                        <div class="form-divider"><h5>ID Documents</h5></div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="customerIDType">ID Type *</label>
+                                <select id="customerIDType" class="form-select" @bind="newCustomer.IDType">
+                                    <option value="">-- Select ID Type --</option>
+                                    <option value="SSS">SSS</option>
+                                    <option value="GSIS">GSIS</option>
+                                    <option value="Passport">Passport</option>
+                                    <option value="National ID">National ID</option>
+                                    <option value="Driver License">Driver License</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="customerIDNumber">ID Number *</label>
+                                <input type="text" id="customerIDNumber" class="form-control" @bind="newCustomer.IDNumber" placeholder="Enter ID number" />
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(newCustomer.IDType))
+                        {
+                            <div class="form-group">
+                                <label for="customerIDPhoto">@newCustomer.IDType Photo</label>
+                                <input type="file" id="customerIDPhoto" class="form-control" accept="image/*" />
+                            </div>
+                        }
+
+                        <div class="form-divider"><h5>Employment Information</h5></div>
+
                         <div class="form-group">
-                            <label for="customerStatus">Status *</label>
-                            <select id="customerStatus" class="form-select" @bind="newCustomer.Status" required>
-                                <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
-                            </select>
+                            <label>Employment Status</label>
+                            <div class="employment-checkbox">
+                                <input type="checkbox" id="isEmployed" @bind="newCustomer.IsEmployed" />
+                                <label for="isEmployed" class="checkbox-label">Employed</label>
+                            </div>
+                        </div>
+
+                        @if (newCustomer.IsEmployed)
+                        {
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="customerAnnualSalary">Annual Salary *</label>
+                                    <input type="number" id="customerAnnualSalary" class="form-control" @bind="newCustomer.AnnualSalary" placeholder="Enter annual salary" min="0" step="0.01" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="customerMonthlyRate">Monthly Rate *</label>
+                                    <input type="number" id="customerMonthlyRate" class="form-control" @bind="newCustomer.MonthlyRate" placeholder="Enter monthly rate" min="0" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="customerPosition">Position/Role *</label>
+                                <input type="text" id="customerPosition" class="form-control" @bind="newCustomer.Position" placeholder="Enter position/role in company" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="customerCertificate">Certificate of Employment URL</label>
+                                <input type="url" id="customerCertificate" class="form-control" @bind="newCustomer.EmploymentCertificate" placeholder="Enter certificate URL (optional)" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="customerAllowance">Monthly Allowance</label>
+                                    <input type="number" id="customerAllowance" class="form-control" @bind="newCustomer.Allowance" placeholder="Enter monthly allowance" min="0" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="customerUnemploymentDesc">Source of Income / Description *</label>
+                                <textarea id="customerUnemploymentDesc" class="form-control" @bind="newCustomer.UnemploymentDescription" placeholder="Describe where income comes from (pension, freelance, family support, etc.)" rows="3"></textarea>
+                            </div>
+                        }
+
+                        <div class="form-divider"><h5>Teller Information</h5></div>
+
+                        <div class="form-group">
+                            <label for="customerTeller">Teller Name *</label>
+                            <input type="text" id="customerTeller" class="form-control" @bind="newCustomer.AdminName" placeholder="Enter teller name" />
                         </div>
                     </form>
                 </div>
@@ -238,27 +390,329 @@
         </div>
     }
 
-    <!-- Archive Confirmation Modal -->
-    @if (showArchiveModal)
+    <!-- View Customer Modal -->
+    @if (showViewModal && customerToView != null)
     {
         <div class="modal-overlay">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>Archive Customer</h3>
-                    <button class="btn btn-sm btn-outline" @onclick="CloseArchiveModal" type="button">
-                        <i class="fas fa-times"></i>
-                    </button>
+            <div class="modal-content" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header bg-dark text-white">
+                    <h3>Customer Details</h3>
+                    <button class="btn-close btn-close-white" @onclick="CloseViewModal" type="button" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Are you sure you want to archive customer <strong>@customerToArchive?.Name</strong> (ID: @customerToArchive?.Id)?</p>
-                    <p class="text-warning">Archived customers will be moved to the archives and can be restored later.</p>
+                    <div class="customer-detail-container">
+                        <!-- Personal Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-user"></i> Personal Information</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                <div class="detail-row">
+                                    <span class="detail-label">Full Name</span>
+                                    <span class="detail-value">@customerToView.FirstName @customerToView.MiddleName @customerToView.LastName</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Customer ID</span>
+                                    <span class="detail-value">#@customerToView.Id</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Email</span>
+                                    <span class="detail-value">@customerToView.Email</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Phone</span>
+                                    <span class="detail-value">@(string.IsNullOrEmpty(customerToView.Phone) ? "N/A" : customerToView.Phone)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-map-marker-alt"></i> Location</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                @if (string.IsNullOrEmpty(customerToView.City))
+                                {
+                                    <div class="detail-row">
+                                        <span class="detail-value text-muted">No address information</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="detail-row">
+                                        <span class="detail-label">City</span>
+                                        <span class="detail-value">@customerToView.City</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">State/Province</span>
+                                        <span class="detail-value">@customerToView.State</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Zip Code</span>
+                                        <span class="detail-value">@customerToView.ZipCode</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- ID Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-id-card"></i> ID Documents</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                <div class="detail-row">
+                                    <span class="detail-label">ID Type</span>
+                                    <span class="detail-value">@customerToView.IDType</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">ID Number</span>
+                                    <span class="detail-value">@customerToView.IDNumber</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Employment Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-briefcase"></i> Employment Information</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                <div class="detail-row">
+                                    <span class="detail-label">Status</span>
+                                    <span class="detail-value">
+                                        <span class="employment-badge @(customerToView.IsEmployed ? "employed" : "unemployed")">
+                                            @(customerToView.IsEmployed ? "Employed" : "Unemployed")
+                                        </span>
+                                    </span>
+                                </div>
+                                
+                                @if (customerToView.IsEmployed)
+                                {
+                                    <div class="detail-row">
+                                        <span class="detail-label">Position</span>
+                                        <span class="detail-value">@customerToView.Position</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Annual Salary</span>
+                                        <span class="detail-value salary-highlight">₱@customerToView.AnnualSalary.ToString("N2")</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Monthly Rate</span>
+                                        <span class="detail-value salary-highlight">₱@customerToView.MonthlyRate.ToString("N2")</span>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(customerToView.EmploymentCertificate))
+                                    {
+                                        <div class="detail-row">
+                                            <span class="detail-label">Certificate</span>
+                                            <span class="detail-value">
+                                                <a href="@customerToView.EmploymentCertificate" target="_blank" class="certificate-link">
+                                                    <i class="fas fa-file-pdf"></i> View Certificate
+                                                </a>
+                                            </span>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="detail-row">
+                                        <span class="detail-label">Monthly Allowance</span>
+                                        <span class="detail-value salary-highlight">₱@customerToView.Allowance.ToString("N2")</span>
+                                    </div>
+                                    <div class="detail-row">
+                                        <span class="detail-label">Source of Income</span>
+                                        <span class="detail-value">@customerToView.UnemploymentDescription</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Loan Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-money-bill"></i> Loan Status</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                <div class="detail-row">
+                                    <span class="detail-label">Has Loan</span>
+                                    <span class="detail-value">
+                                        <span class="loan-status-badge @(customerToView.HasLoan ? "has-loan" : "no-loan")">
+                                            @(customerToView.HasLoan ? "Yes" : "No")
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Teller Information Card -->
+                        <div class="detail-card">
+                            <div class="detail-card-header">
+                                <h4><i class="fas fa-user-tie"></i> Teller Information</h4>
+                            </div>
+                            <div class="detail-card-body">
+                                <div class="detail-row">
+                                    <span class="detail-label">Assigned Teller</span>
+                                    <span class="detail-value">@(string.IsNullOrEmpty(customerToView.AdminName) ? "Unassigned" : customerToView.AdminName)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-outline" @onclick="CloseArchiveModal" type="button">
+                    <button class="btn btn-outline" @onclick="CloseViewModal" type="button">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Edit Customer Modal -->
+    @if (showEditModal && customerToEdit != null)
+    {
+        <div class="modal-overlay">
+            <div class="modal-content" style="max-width: 800px; max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header bg-dark text-white">
+                    <h3>Edit Customer</h3>
+                    <button class="btn-close btn-close-white" @onclick="CloseEditModal" type="button" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form class="customer-form">
+                        <div class="form-divider"><h5>Personal Information</h5></div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editCustomerFirstName">First Name *</label>
+                                <input type="text" id="editCustomerFirstName" class="form-control" @bind="customerToEdit.FirstName" placeholder="Enter first name" />
+                            </div>
+                            <div class="form-group">
+                                <label for="editCustomerMiddleName">Middle Name</label>
+                                <input type="text" id="editCustomerMiddleName" class="form-control" @bind="customerToEdit.MiddleName" placeholder="Enter middle name" />
+                            </div>
+                            <div class="form-group">
+                                <label for="editCustomerLastName">Last Name *</label>
+                                <input type="text" id="editCustomerLastName" class="form-control" @bind="customerToEdit.LastName" placeholder="Enter last name" />
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editCustomerEmail">Email Address *</label>
+                                <input type="email" id="editCustomerEmail" class="form-control" @bind="customerToEdit.Email" placeholder="Enter email address" />
+                            </div>
+                            <div class="form-group">
+                                <label for="editCustomerPhone">Phone Number</label>
+                                <input type="tel" id="editCustomerPhone" class="form-control" @bind="customerToEdit.Phone" placeholder="Enter phone number" />
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editCustomerCity">City</label>
+                                <input type="text" id="editCustomerCity" class="form-control" @bind="customerToEdit.City" placeholder="Enter city" />
+                            </div>
+                            <div class="form-group">
+                                <label for="editCustomerState">State/Province</label>
+                                <input type="text" id="editCustomerState" class="form-control" @bind="customerToEdit.State" placeholder="Enter state/province" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="editCustomerZipCode">Zip Code</label>
+                            <input type="text" id="editCustomerZipCode" class="form-control" @bind="customerToEdit.ZipCode" placeholder="Enter zip code" />
+                        </div>
+
+                        <div class="form-divider"><h5>ID Documents</h5></div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="editCustomerIDType">ID Type *</label>
+                                <select id="editCustomerIDType" class="form-select" @bind="customerToEdit.IDType">
+                                    <option value="">-- Select ID Type --</option>
+                                    <option value="SSS">SSS</option>
+                                    <option value="GSIS">GSIS</option>
+                                    <option value="Passport">Passport</option>
+                                    <option value="National ID">National ID</option>
+                                    <option value="Driver License">Driver License</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="editCustomerIDNumber">ID Number *</label>
+                                <input type="text" id="editCustomerIDNumber" class="form-control" @bind="customerToEdit.IDNumber" placeholder="Enter ID number" />
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(customerToEdit.IDType))
+                        {
+                            <div class="form-group">
+                                <label for="editIDPhoto">@customerToEdit.IDType Photo</label>
+                                <input type="file" id="editIDPhoto" class="form-control" accept="image/*" />
+                            </div>
+                        }
+
+                        <div class="form-divider"><h5>Employment Information</h5></div>
+
+                        <div class="form-group">
+                            <label>Employment Status</label>
+                            <div class="employment-checkbox">
+                                <input type="checkbox" id="editIsEmployed" @bind="customerToEdit.IsEmployed" />
+                                <label for="editIsEmployed" class="checkbox-label">Employed</label>
+                            </div>
+                        </div>
+
+                        @if (customerToEdit.IsEmployed)
+                        {
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="editAnnualSalary">Annual Salary *</label>
+                                    <input type="number" id="editAnnualSalary" class="form-control" @bind="customerToEdit.AnnualSalary" placeholder="Enter annual salary" min="0" step="0.01" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="editMonthlyRate">Monthly Rate *</label>
+                                    <input type="number" id="editMonthlyRate" class="form-control" @bind="customerToEdit.MonthlyRate" placeholder="Enter monthly rate" min="0" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="editPosition">Position/Role *</label>
+                                <input type="text" id="editPosition" class="form-control" @bind="customerToEdit.Position" placeholder="Enter position/role in company" />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="editCertificate">Certificate of Employment URL</label>
+                                <input type="url" id="editCertificate" class="form-control" @bind="customerToEdit.EmploymentCertificate" placeholder="Enter certificate URL (optional)" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="editAllowance">Monthly Allowance</label>
+                                    <input type="number" id="editAllowance" class="form-control" @bind="customerToEdit.Allowance" placeholder="Enter monthly allowance" min="0" step="0.01" />
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="editUnemploymentDesc">Source of Income / Description *</label>
+                                <textarea id="editUnemploymentDesc" class="form-control" @bind="customerToEdit.UnemploymentDescription" placeholder="Describe where income comes from" rows="3"></textarea>
+                            </div>
+                        }
+
+                        <div class="form-divider"><h5>Teller Information</h5></div>
+
+                        <div class="form-group">
+                            <label for="editTeller">Teller Name *</label>
+                            <input type="text" id="editTeller" class="form-control" @bind="customerToEdit.AdminName" placeholder="Enter teller name" />
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline" @onclick="CloseEditModal" type="button">
                         <i class="fas fa-times"></i> Cancel
                     </button>
-                    <button class="btn btn-warning" @onclick="ConfirmArchive" type="button">
-                        <i class="fas fa-archive"></i> Archive
+                    <button class="btn btn-primary" @onclick="HandleSaveEdit" type="button">
+                        <i class="fas fa-save"></i> Save Changes
                     </button>
                 </div>
             </div>
@@ -266,760 +720,167 @@
     }
 </div>
 
-<style>
-    /* Previous styles remain the same, adding new form styles below */
-
-    .customer-form {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-    }
-
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .form-row {
-        display: flex;
-        gap: 16px;
-    }
-
-        .form-row .form-group {
-            flex: 1;
-        }
-
-    .form-group label {
-        font-weight: 500;
-        color: #495057;
-        font-size: 0.875rem;
-    }
-
-    .form-control {
-        padding: 12px 16px;
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        font-size: 14px;
-        background: white;
-        transition: all 0.3s ease;
-        height: 44px;
-        box-sizing: border-box;
-    }
-
-        .form-control:focus {
-            outline: none;
-            border-color: #007bff;
-            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
-        }
-
-    /* Responsive adjustments for forms */
-    @@media (max-width: 768px) {
-        .form-row {
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .modal-content {
-            margin: 10px;
-            max-height: 95vh;
-        }
-
-        .modal-body {
-            padding: 16px;
-        }
-
-        .modal-footer {
-            padding: 0 16px 16px 16px;
-            flex-direction: column;
-        }
-
-            .modal-footer .btn {
-                width: 100%;
-            }
-    }
-
-    @@media (max-width: 480px) {
-        .form-control, .form-select {
-            font-size: 16px; /* Prevents zoom on iOS */
-        }
-    }
-
-    /* Rest of the previous styles remain unchanged */
-    .customer-management {
-        padding: 24px;
-        background: #f8f9fa;
-        min-height: 100vh;
-        position: relative;
-    }
-
-    .header-section {
-        margin-bottom: 24px;
-        padding-bottom: 16px;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .header-content h1 {
-        color: #2c3e50;
-        margin: 0;
-        font-weight: 700;
-        font-size: 1.75rem;
-    }
-
-    .subtitle {
-        color: #6c757d;
-        margin: 0;
-        font-size: 0.9rem;
-    }
-
-    .search-filter-add-section {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-end;
-        gap: 16px;
-        margin-bottom: 24px;
-        flex-wrap: wrap;
-    }
-
-    .search-filter-container {
-        display: flex;
-        gap: 16px;
-        align-items: flex-end;
-        flex: 1;
-        flex-wrap: wrap;
-        min-width: 0;
-    }
-
-    .add-customer-container {
-        flex-shrink: 0;
-    }
-
-    .search-box {
-        position: relative;
-        flex: 1;
-        min-width: 250px;
-        max-width: 400px;
-    }
-
-        .search-box i {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #6c757d;
-            z-index: 1;
-        }
-
-    .search-input {
-        width: 100%;
-        padding: 12px 16px 12px 40px;
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        font-size: 14px;
-        background: white;
-        transition: all 0.3s ease;
-        position: relative;
-        height: 44px;
-        box-sizing: border-box;
-    }
-
-        .search-input:focus {
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
-        }
-
-    .clear-search {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        background: none;
-        border: none;
-        color: #6c757d;
-        cursor: pointer;
-        padding: 4px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-    }
-
-        .clear-search:hover {
-            background: #f8f9fa;
-            color: #495057;
-        }
-
-    .filter-controls {
-        display: flex;
-        gap: 16px;
-        flex-wrap: wrap;
-        align-items: flex-end;
-    }
-
-    .filter-group {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-    }
-
-        .filter-group label {
-            font-size: 0.875rem;
-            font-weight: 500;
-            color: #495057;
-            margin-bottom: 0;
-        }
-
-    .form-select {
-        padding: 10px 16px;
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        font-size: 14px;
-        background: white;
-        cursor: pointer;
-        min-width: 140px;
-        height: 44px;
-        box-sizing: border-box;
-    }
-
-    .add-customer-btn {
-        height: 44px;
-        padding: 10px 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-    }
-
-    .table-container {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-        overflow: hidden;
-        margin-bottom: 24px;
-    }
-
-    .customers-table {
-        width: 100%;
-        border-collapse: collapse;
-    }
-
-        .customers-table th {
-            background: #000;
-            padding: 16px;
-            text-align: left;
-            font-weight: 600;
-            color: #ffff;
-            border-bottom: 2px solid #dee2e6;
-            font-size: 14px;
-        }
-
-        .customers-table td {
-            padding: 16px;
-            border-bottom: 1px solid #e9ecef;
-            vertical-align: top;
-        }
-
-        .customers-table tr:hover {
-            background: #f8f9fa;
-        }
-
-    .customer-name {
-        display: flex;
-        align-items: center;
-    }
-
-    .customer-id {
-        font-size: 12px;
-        color: #6c757d;
-        margin-top: 2px;
-    }
-
-    .contact-item, .location-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 4px;
-        font-size: 0.9rem;
-    }
-
-        .contact-item i, .location-item i {
-            width: 16px;
-            color: #6c757d;
-        }
-
-    .text-muted {
-        color: #6c757d;
-        font-size: 12px;
-    }
-
-    .badge {
-        display: inline-block;
-        padding: 0.35em 0.65em;
-        font-size: 0.75em;
-        font-weight: 700;
-        line-height: 1;
-        text-align: center;
-        white-space: nowrap;
-        vertical-align: baseline;
-        border-radius: 0.375rem;
-        color: white;
-    }
-
-    .bg-success {
-        background-color: #198754 !important;
-    }
-
-    .bg-warning {
-        background-color: #ffc107 !important;
-        color: #000 !important;
-    }
-
-    .bg-danger {
-        background-color: #dc3545 !important;
-    }
-
-    .bg-secondary {
-        background-color: #6c757d !important;
-    }
-
-    .action-buttons {
-        display: flex;
-        gap: 8px;
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-
-    .btn {
-        padding: 8px 12px;
-        border: none;
-        border-radius: 6px;
-        cursor: pointer;
-        font-size: 14px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        text-decoration: none;
-        transition: all 0.2s ease;
-        font-weight: 500;
-        min-width: 36px;
-    }
-
-    .btn-primary {
-        background: #007bff;
-        color: white;
-        box-shadow: 0 2px 4px rgba(0, 123, 255, 0.2);
-    }
-
-        .btn-primary:hover {
-            background: #0056b3;
-        }
-
-    .btn-outline {
-        background: transparent;
-        border: 1px solid #dee2e6;
-        color: #495057;
-    }
-
-        .btn-outline:hover {
-            background: #f8f9fa;
-            border-color: #007bff;
-            color: #007bff;
-        }
-
-    .btn-warning {
-        background: #ffc107;
-        color: #212529;
-        border: 1px solid #ffc107;
-    }
-
-        .btn-warning:hover {
-            background: #e0a800;
-            border-color: #e0a800;
-        }
-
-    .btn-danger {
-        background: #dc3545;
-        color: white;
-        border: 1px solid #dc3545;
-    }
-
-        .btn-danger:hover {
-            background: #c82333;
-            border-color: #c82333;
-        }
-
-    .btn-sm {
-        padding: 6px 8px;
-        font-size: 12px;
-        min-width: 32px;
-        height: 32px;
-    }
-
-    .empty-state {
-        padding: 60px 20px;
-        text-align: center;
-        color: #6c757d;
-    }
-
-    .empty-icon {
-        font-size: 3rem;
-        margin-bottom: 16px;
-        color: #dee2e6;
-    }
-
-    .empty-state h3 {
-        margin: 0 0 8px 0;
-        color: #495057;
-    }
-
-    .empty-state p {
-        margin: 0 0 20px 0;
-    }
-
-    .pagination {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 16px;
-        margin-top: 20px;
-        flex-wrap: wrap;
-    }
-
-    .page-info {
-        color: #6c757d;
-        font-size: 0.875rem;
-        white-space: nowrap;
-    }
-
-    .modal-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 1000;
-        padding: 20px;
-    }
-
-    .modal-content {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        max-width: 600px;
-        width: 100%;
-        max-height: 90vh;
-        overflow-y: auto;
-    }
-
-    .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 20px 24px 0 24px;
-    }
-
-        .modal-header h3 {
-            margin: 0;
-            color: #2c3e50;
-        }
-
-    .modal-body {
-        padding: 20px 24px;
-    }
-
-        .modal-body p {
-            margin: 0 0 12px 0;
-        }
-
-    .modal-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-        padding: 0 24px 20px 24px;
-        flex-wrap: wrap;
-    }
-
-    @@media (max-width: 992px) {
-        .search-filter-add-section {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .search-filter-container {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .search-box {
-            min-width: auto;
-            max-width: none;
-        }
-
-        .filter-controls {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .filter-group {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .form-select {
-            width: 100%;
-            min-width: auto;
-        }
-
-        .add-customer-container {
-            align-self: flex-start;
-            width: 100%;
-        }
-
-        .add-customer-btn {
-            width: 100%;
-            justify-content: center;
-        }
-    }
-
-    @@media (max-width: 768px) {
-        .customer-management {
-            padding: 16px;
-        }
-
-        .header-content h1 {
-            font-size: 1.5rem;
-        }
-
-        .customers-table {
-            font-size: 0.85rem;
-        }
-
-            .customers-table th,
-            .customers-table td {
-                padding: 12px 8px;
-            }
-
-        .action-buttons {
-            gap: 4px;
-        }
-
-        .btn-sm {
-            padding: 4px 6px;
-            font-size: 11px;
-            min-width: 28px;
-            height: 28px;
-        }
-
-        .pagination {
-            gap: 12px;
-        }
-
-        .modal-content {
-            margin: 20px;
-            max-width: none;
-        }
-    }
-
-    @@media (max-width: 480px) {
-        .customer-management {
-            padding: 12px;
-        }
-
-        .header-section {
-            margin-bottom: 16px;
-        }
-
-        .header-content h1 {
-            font-size: 1.25rem;
-        }
-
-        .search-box {
-            width: 100%;
-        }
-
-        .customers-table {
-            display: block;
-            border: 0;
-        }
-
-            .customers-table thead {
-                display: none;
-            }
-
-            .customers-table tbody,
-            .customers-table tr,
-            .customers-table td {
-                display: block;
-                width: 100%;
-            }
-
-            .customers-table tr {
-                margin-bottom: 1.5rem;
-                border: 1px solid #dee2e6;
-                border-radius: 8px;
-                overflow: hidden;
-            }
-
-            .customers-table td {
-                text-align: right;
-                padding-left: 50%;
-                padding-bottom: 12px;
-                padding-top: 12px;
-                position: relative;
-                border: none;
-                border-bottom: 1px solid #e9ecef;
-            }
-
-                .customers-table td:before {
-                    content: attr(data-label);
-                    position: absolute;
-                    left: 12px;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                    font-size: 0.75rem;
-                    color: #6c757d;
-                }
-
-                .customers-table td:last-child {
-                    border-bottom: none;
-                }
-
-        .action-buttons {
-            justify-content: flex-start;
-            gap: 8px;
-        }
-
-            .action-buttons .btn {
-                min-width: 28px;
-                padding: 4px;
-            }
-
-        .pagination {
-            flex-direction: column;
-            width: 100%;
-        }
-
-            .pagination .btn {
-                width: 100%;
-                justify-content: center;
-            }
-
-        .page-info {
-            width: 100%;
-            text-align: center;
-        }
-    }
-</style>
-
 @code {
     public class CustomerModel
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string MiddleName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
         public string City { get; set; } = string.Empty;
         public string State { get; set; } = string.Empty;
         public string ZipCode { get; set; } = string.Empty;
-        public string Status { get; set; } = "Active";
+        public string AdminName { get; set; } = string.Empty;
+        public string IDType { get; set; } = string.Empty;
+        public string IDNumber { get; set; } = string.Empty;
+        public bool IsEmployed { get; set; } = true;
+        public string EmploymentCertificate { get; set; } = string.Empty;
+        public decimal AnnualSalary { get; set; } = 0;
+        public decimal MonthlyRate { get; set; } = 0;
+        public string Position { get; set; } = string.Empty;
+        public decimal Allowance { get; set; } = 0;
+        public string UnemploymentDescription { get; set; } = string.Empty;
+        public bool HasLoan { get; set; } = false;
+        public string IDPhotoUrl { get; set; } = string.Empty;
     }
 
-    // Sample data with funny Filipino names and locations
     private List<CustomerModel> customers = new List<CustomerModel>
     {
-        new CustomerModel { Id = 1001, Name = "Juan Tamad", Email = "juan.tamad@email.com", Phone = "(632) 123-4567", City = "Antipolo", State = "Rizal", ZipCode = "1870", Status = "Active" },
-        new CustomerModel { Id = 1002, Name = "Maria Makiling", Email = "maria.makiling@email.com", Phone = "(632) 987-6543", City = "Los Ba�os", State = "Laguna", ZipCode = "4030", Status = "Active" },
-        new CustomerModel { Id = 1003, Name = "Pedro Penduko", Email = "pedro.penduko@email.com", Phone = "(632) 456-7890", City = "Marikina", State = "Metro Manila", ZipCode = "1800", Status = "Active" },
-        new CustomerModel { Id = 1004, Name = "Darna D. Darna", Email = "darna@email.com", Phone = "", City = "", State = "", ZipCode = "", Status = "Inactive" },
-        new CustomerModel { Id = 1005, Name = "Cardo Dalisay", Email = "cardo.dalisay@email.com", Phone = "(632) 234-5678", City = "Tondo", State = "Manila", ZipCode = "1012", Status = "Active" },
-        new CustomerModel { Id = 1006, Name = "Lola Nidora", Email = "lola.nidora@email.com", Phone = "(632) 876-5432", City = "Quezon City", State = "Metro Manila", ZipCode = "1100", Status = "Archived" },
-        new CustomerModel { Id = 1007, Name = "Pepito Manaloto", Email = "pepito.manaloto@email.com", Phone = "(632) 345-6789", City = "Bulacan", State = "Bulacan", ZipCode = "3000", Status = "Active" },
-        new CustomerModel { Id = 1008, Name = "ZsaZsa Padilla", Email = "zsazsa.padilla@email.com", Phone = "(632) 567-8901", City = "Makati", State = "Metro Manila", ZipCode = "1200", Status = "Inactive" },
-        new CustomerModel { Id = 1009, Name = "Mang Kepweng", Email = "mang.kepweng@email.com", Phone = "(632) 678-9012", City = "Pampanga", State = "Pampanga", ZipCode = "2000", Status = "Active" },
-        new CustomerModel { Id = 1010, Name = "Inday Badiday", Email = "inday.badiday@email.com", Phone = "(632) 789-0123", City = "Pasig", State = "Metro Manila", ZipCode = "1600", Status = "Archived" }
+        new CustomerModel { Id = 1001, Name = "Juan Tamad", FirstName = "Juan", MiddleName = "T", LastName = "Tamad", Email = "juan.tamad@email.com", Phone = "(632) 123-4567", City = "Antipolo", State = "Rizal", ZipCode = "1870", AdminName = "Maria Santos", IDType = "SSS", IDNumber = "09-1234567-8", IsEmployed = true, EmploymentCertificate = "https://example.com/certs/juan-coe.pdf", AnnualSalary = 600000, MonthlyRate = 50000, Position = "Manager", HasLoan = true, IDPhotoUrl = "" },
+        new CustomerModel { Id = 1002, Name = "Maria Makiling", FirstName = "Maria", MiddleName = "M", LastName = "Makiling", Email = "maria.makiling@email.com", Phone = "(632) 987-6543", City = "Los Baños", State = "Laguna", ZipCode = "4030", AdminName = "Juan Dela Cruz", IDType = "SSS", IDNumber = "09-1234568-5", IsEmployed = true, EmploymentCertificate = "https://example.com/certs/maria-coe.pdf", AnnualSalary = 480000, MonthlyRate = 40000, Position = "Senior Officer", HasLoan = true, IDPhotoUrl = "" },
+        new CustomerModel { Id = 1003, Name = "Pedro Penduko", FirstName = "Pedro", MiddleName = "P", LastName = "Penduko", Email = "pedro.penduko@email.com", Phone = "(632) 456-7890", City = "Marikina", State = "Metro Manila", ZipCode = "1800", AdminName = "Maria Santos", IDType = "GSIS", IDNumber = "12-3456789-0", IsEmployed = false, EmploymentCertificate = "", UnemploymentDescription = "Freelancer - receives income from online projects", Allowance = 15000, HasLoan = false, IDPhotoUrl = "" },
+        new CustomerModel { Id = 1004, Name = "Cardo Dalisay", FirstName = "Cardo", MiddleName = "C", LastName = "Dalisay", Email = "cardo.dalisay@email.com", Phone = "(632) 234-5678", City = "Tondo", State = "Manila", ZipCode = "1012", AdminName = "Juan Dela Cruz", IDType = "SSS", IDNumber = "09-1234570-1", IsEmployed = true, EmploymentCertificate = "https://example.com/certs/cardo-coe.pdf", AnnualSalary = 540000, MonthlyRate = 45000, Position = "Specialist", HasLoan = true, IDPhotoUrl = "" },
+        new CustomerModel { Id = 1005, Name = "Pepito Manaloto", FirstName = "Pepito", MiddleName = "M", LastName = "Manaloto", Email = "pepito.manaloto@email.com", Phone = "(632) 345-6789", City = "Bulacan", State = "Bulacan", ZipCode = "3000", AdminName = "Ana Garcia", IDType = "SSS", IDNumber = "09-1234571-8", IsEmployed = true, EmploymentCertificate = "https://example.com/certs/pepito-coe.pdf", AnnualSalary = 420000, MonthlyRate = 35000, Position = "Associate", HasLoan = true, IDPhotoUrl = "" }
     };
 
-    // State variables
-    private string SearchTerm = string.Empty;
-    private string StatusFilter = string.Empty;
-    private string SortBy = "name";
+    private string searchTerm = string.Empty;
+    private Dictionary<string, string> selectedFilters = new();
+    private List<SearchFilterBar<string>.FilterOption> filterOptions = new();
     private int CurrentPage = 1;
     private int PageSize = 5;
     private bool showAddCustomerModal = false;
-    private bool showArchiveModal = false;
-    private CustomerModel? customerToArchive = null;
+    private bool showViewModal = false;
+    private bool showEditModal = false;
+    private bool showPaymentsModal = false;
+    private CustomerModel? customerToView = null;
+    private CustomerModel? customerToEdit = null;
+    private CustomerModel? selectedCustomer = null;
+    private List<PaymentService.PaymentRecord>? selectedPayments = null;
     private CustomerModel newCustomer = new CustomerModel();
 
-    // Computed properties
-    private int TotalCustomers => customers.Count;
-    private int ActiveCustomers => customers.Count(c => c.Status == "Active");
-    private int NewCustomers => 2;
+    protected override void OnInitialized()
+    {
+        InitializeFilters();
+        // Reload payments to ensure we have latest data from PaymentService
+        StateHasChanged();
+    }
+
+    private void InitializeFilters()
+    {
+        filterOptions = new List<SearchFilterBar<string>.FilterOption>
+        {
+            new SearchFilterBar<string>.FilterOption
+            {
+                Key = "employment",
+                Label = "",
+                Options = new Dictionary<string, string>
+                {
+                    { "Employed", "Employed" },
+                    { "With Loans", "With Loans" }
+                }
+            }
+        };
+    }
 
     private IEnumerable<CustomerModel> FilteredCustomers
     {
         get
         {
             var filtered = customers.AsEnumerable();
+            filtered = filtered.Where(c => c.IsEmployed || c.HasLoan);
 
-            if (!string.IsNullOrEmpty(SearchTerm))
+            if (!string.IsNullOrEmpty(searchTerm))
             {
                 filtered = filtered.Where(c =>
-                    c.Name.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
-                    c.Email.Contains(SearchTerm, StringComparison.OrdinalIgnoreCase) ||
-                    c.Id.ToString().Contains(SearchTerm));
+                    c.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                    c.Id.ToString().Contains(searchTerm));
             }
 
-            if (!string.IsNullOrEmpty(StatusFilter))
+            if (selectedFilters.ContainsKey("employment") && !string.IsNullOrEmpty(selectedFilters["employment"]))
             {
-                filtered = filtered.Where(c => c.Status == StatusFilter);
+                var employmentFilter = selectedFilters["employment"];
+                if (employmentFilter == "Employed")
+                {
+                    filtered = filtered.Where(c => c.IsEmployed);
+                }
+                else if (employmentFilter == "With Loans")
+                {
+                    filtered = filtered.Where(c => c.HasLoan);
+                }
             }
-
-            filtered = SortBy switch
-            {
-                "email" => filtered.OrderBy(c => c.Email),
-                "city" => filtered.OrderBy(c => c.City),
-                "recent" => filtered.OrderByDescending(c => c.Id),
-                _ => filtered.OrderBy(c => c.Name),
-            };
 
             return filtered.Skip((CurrentPage - 1) * PageSize).Take(PageSize);
         }
     }
 
-    private int TotalPages => (int)Math.Ceiling((double)customers.Count / PageSize);
-
-    // Status badge method to match loan application styling
-    private string GetStatusBadgeClass(string status)
+    private int GetFilteredCustomersCount()
     {
-        return status switch
+        var filtered = customers.AsEnumerable();
+        filtered = filtered.Where(c => c.IsEmployed || c.HasLoan);
+
+        if (!string.IsNullOrEmpty(searchTerm))
         {
-            "Active" => "bg-success",
-            "Inactive" => "bg-warning",
-            "Archived" => "bg-danger",
-            _ => "bg-secondary"
-        };
+            filtered = filtered.Where(c =>
+                c.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.Email.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                c.Id.ToString().Contains(searchTerm));
+        }
+
+        if (selectedFilters.ContainsKey("employment") && !string.IsNullOrEmpty(selectedFilters["employment"]))
+        {
+            var employmentFilter = selectedFilters["employment"];
+            if (employmentFilter == "Employed")
+            {
+                filtered = filtered.Where(c => c.IsEmployed);
+            }
+            else if (employmentFilter == "With Loans")
+            {
+                filtered = filtered.Where(c => c.HasLoan);
+            }
+        }
+
+        return filtered.Count();
     }
 
-    // Methods
-    private void HandleSearch(ChangeEventArgs e)
+    private int TotalPages => (int)Math.Ceiling((double)GetFilteredCustomersCount() / PageSize);
+
+    private async Task OnSearchTermChanged(string term)
     {
-        SearchTerm = e.Value?.ToString() ?? string.Empty;
+        searchTerm = term;
         CurrentPage = 1;
+        StateHasChanged();
     }
 
-    private void ClearSearch()
+    private async Task OnFilterChanged((string FilterKey, string FilterValue) filter)
     {
-        SearchTerm = string.Empty;
+        if (selectedFilters == null)
+            selectedFilters = new();
+
+        if (string.IsNullOrEmpty(filter.FilterValue))
+        {
+            selectedFilters.Remove(filter.FilterKey);
+        }
+        else
+        {
+            selectedFilters[filter.FilterKey] = filter.FilterValue;
+        }
+
         CurrentPage = 1;
+        StateHasChanged();
     }
 
     private void PreviousPage()
@@ -1030,6 +891,35 @@
     private void NextPage()
     {
         if (CurrentPage < TotalPages) CurrentPage++;
+    }
+
+    private void ViewPayments(CustomerModel customer, List<PaymentService.PaymentRecord> payments)
+    {
+        // Refresh payments from service before showing modal to ensure latest data
+        selectedPayments = PaymentService.GetPaymentsByCustomer(customer.Name);
+        selectedCustomer = customer;
+        showPaymentsModal = true;
+    }
+
+    private void ClosePaymentsModal()
+    {
+        showPaymentsModal = false;
+        selectedCustomer = null;
+        selectedPayments = null;
+        // Refresh the main list after closing payments modal
+        StateHasChanged();
+    }
+
+    private string GetPaymentStatusClass(string status)
+    {
+        return status?.ToLower() switch
+        {
+            "active" => "status-active",
+            "completed" => "status-completed",
+            "pending" => "status-pending",
+            "failed" => "status-failed",
+            _ => ""
+        };
     }
 
     private void ShowAddCustomerModal()
@@ -1046,69 +936,203 @@
 
     private async Task HandleAddCustomer()
     {
-        // Basic validation
-        if (string.IsNullOrWhiteSpace(newCustomer.Name) || string.IsNullOrWhiteSpace(newCustomer.Email))
+        if (string.IsNullOrWhiteSpace(newCustomer.FirstName) || string.IsNullOrWhiteSpace(newCustomer.LastName))
         {
-            await JSRuntime.InvokeVoidAsync("alert", "Please fill in all required fields (Name and Email).");
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in First Name and Last Name.");
             return;
         }
 
-        // Generate new ID
-        newCustomer.Id = customers.Max(c => c.Id) + 1;
+        if (string.IsNullOrWhiteSpace(newCustomer.Email))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in Email address.");
+            return;
+        }
 
-        // Add to customers list
+        if (string.IsNullOrWhiteSpace(newCustomer.IDType) || string.IsNullOrWhiteSpace(newCustomer.IDNumber))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in ID Type and ID Number.");
+            return;
+        }
+
+        if (newCustomer.IsEmployed)
+        {
+            if (newCustomer.AnnualSalary <= 0 || newCustomer.MonthlyRate <= 0 || string.IsNullOrWhiteSpace(newCustomer.Position))
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "For employed customers, please fill in Annual Salary, Monthly Rate, and Position.");
+                return;
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(newCustomer.UnemploymentDescription))
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "For unemployed customers, please provide source of income description.");
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(newCustomer.AdminName))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in Teller Name.");
+            return;
+        }
+
+        newCustomer.Id = customers.Max(c => c.Id) + 1;
+        newCustomer.Name = $"{newCustomer.FirstName} {(string.IsNullOrEmpty(newCustomer.MiddleName) ? "" : newCustomer.MiddleName + " ")}{newCustomer.LastName}".Trim();
+
         customers.Add(new CustomerModel
         {
             Id = newCustomer.Id,
             Name = newCustomer.Name,
+            FirstName = newCustomer.FirstName,
+            MiddleName = newCustomer.MiddleName,
+            LastName = newCustomer.LastName,
             Email = newCustomer.Email,
             Phone = newCustomer.Phone,
             City = newCustomer.City,
             State = newCustomer.State,
             ZipCode = newCustomer.ZipCode,
-            Status = newCustomer.Status
+            AdminName = newCustomer.AdminName,
+            IDType = newCustomer.IDType,
+            IDNumber = newCustomer.IDNumber,
+            IsEmployed = newCustomer.IsEmployed,
+            EmploymentCertificate = newCustomer.EmploymentCertificate,
+            AnnualSalary = newCustomer.AnnualSalary,
+            MonthlyRate = newCustomer.MonthlyRate,
+            Position = newCustomer.Position,
+            Allowance = newCustomer.Allowance,
+            UnemploymentDescription = newCustomer.UnemploymentDescription,
+            HasLoan = newCustomer.HasLoan,
+            IDPhotoUrl = newCustomer.IDPhotoUrl
         });
 
-        await JSRuntime.InvokeVoidAsync("console.log", $"Added new customer: {newCustomer.Name} (ID: {newCustomer.Id})");
         await JSRuntime.InvokeVoidAsync("alert", $"Customer {newCustomer.Name} has been added successfully!");
-
         CloseAddCustomerModal();
-
-        // Reset to first page to see the new customer
         CurrentPage = 1;
     }
 
-    private async Task ViewCustomer(CustomerModel customer)
+    private void ViewCustomer(CustomerModel customer)
     {
-        await JSRuntime.InvokeVoidAsync("console.log", $"View customer: {customer.Name} (ID: {customer.Id})");
+        customerToView = customer;
+        showViewModal = true;
     }
 
-    private async Task EditCustomer(CustomerModel customer)
+    private void CloseViewModal()
     {
-        await JSRuntime.InvokeVoidAsync("console.log", $"Edit customer: {customer.Name} (ID: {customer.Id})");
+        showViewModal = false;
+        customerToView = null;
     }
 
-    private void ShowArchiveConfirmation(CustomerModel customer)
+    private void EditCustomer(CustomerModel customer)
     {
-        customerToArchive = customer;
-        showArchiveModal = true;
-    }
-
-    private void CloseArchiveModal()
-    {
-        showArchiveModal = false;
-        customerToArchive = null;
-    }
-
-    private async Task ConfirmArchive()
-    {
-        if (customerToArchive != null)
+        customerToEdit = new CustomerModel
         {
-            customerToArchive.Status = "Archived";
-            await JSRuntime.InvokeVoidAsync("console.log", $"Archived customer: {customerToArchive.Name} (ID: {customerToArchive.Id})");
-            await JSRuntime.InvokeVoidAsync("alert", $"Customer {customerToArchive.Name} has been archived successfully.");
+            Id = customer.Id,
+            Name = customer.Name,
+            FirstName = customer.FirstName,
+            MiddleName = customer.MiddleName,
+            LastName = customer.LastName,
+            Email = customer.Email,
+            Phone = customer.Phone,
+            City = customer.City,
+            State = customer.State,
+            ZipCode = customer.ZipCode,
+            AdminName = customer.AdminName,
+            IDType = customer.IDType,
+            IDNumber = customer.IDNumber,
+            IsEmployed = customer.IsEmployed,
+            EmploymentCertificate = customer.EmploymentCertificate,
+            AnnualSalary = customer.AnnualSalary,
+            MonthlyRate = customer.MonthlyRate,
+            Position = customer.Position,
+            Allowance = customer.Allowance,
+            UnemploymentDescription = customer.UnemploymentDescription,
+            HasLoan = customer.HasLoan,
+            IDPhotoUrl = customer.IDPhotoUrl
+        };
+        showEditModal = true;
+    }
+
+    private void CloseEditModal()
+    {
+        showEditModal = false;
+        customerToEdit = null;
+    }
+
+    private async Task HandleSaveEdit()
+    {
+        if (customerToEdit == null) return;
+
+        if (string.IsNullOrWhiteSpace(customerToEdit.FirstName) || string.IsNullOrWhiteSpace(customerToEdit.LastName))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in First Name and Last Name.");
+            return;
         }
-        CloseArchiveModal();
+
+        if (string.IsNullOrWhiteSpace(customerToEdit.Email))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in Email address.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(customerToEdit.IDType) || string.IsNullOrWhiteSpace(customerToEdit.IDNumber))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in ID Type and ID Number.");
+            return;
+        }
+
+        if (customerToEdit.IsEmployed)
+        {
+            if (customerToEdit.AnnualSalary <= 0 || customerToEdit.MonthlyRate <= 0 || string.IsNullOrWhiteSpace(customerToEdit.Position))
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "For employed customers, please fill in Annual Salary, Monthly Rate, and Position.");
+                return;
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(customerToEdit.UnemploymentDescription))
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "For unemployed customers, please provide source of income description.");
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(customerToEdit.AdminName))
+        {
+            await JSRuntime.InvokeVoidAsync("alert", "Please fill in Teller Name.");
+            return;
+        }
+
+        var existingCustomer = customers.FirstOrDefault(c => c.Id == customerToEdit.Id);
+        if (existingCustomer != null)
+        {
+            existingCustomer.Name = $"{customerToEdit.FirstName} {(string.IsNullOrEmpty(customerToEdit.MiddleName) ? "" : customerToEdit.MiddleName + " ")}{customerToEdit.LastName}".Trim();
+            existingCustomer.FirstName = customerToEdit.FirstName;
+            existingCustomer.MiddleName = customerToEdit.MiddleName;
+            existingCustomer.LastName = customerToEdit.LastName;
+            existingCustomer.Email = customerToEdit.Email;
+            existingCustomer.Phone = customerToEdit.Phone;
+            existingCustomer.City = customerToEdit.City;
+            existingCustomer.State = customerToEdit.State;
+            existingCustomer.ZipCode = customerToEdit.ZipCode;
+            existingCustomer.AdminName = customerToEdit.AdminName;
+            existingCustomer.IDType = customerToEdit.IDType;
+            existingCustomer.IDNumber = customerToEdit.IDNumber;
+            existingCustomer.IsEmployed = customerToEdit.IsEmployed;
+            existingCustomer.EmploymentCertificate = customerToEdit.EmploymentCertificate;
+            existingCustomer.AnnualSalary = customerToEdit.AnnualSalary;
+            existingCustomer.MonthlyRate = customerToEdit.MonthlyRate;
+            existingCustomer.Position = customerToEdit.Position;
+            existingCustomer.Allowance = customerToEdit.Allowance;
+            existingCustomer.UnemploymentDescription = customerToEdit.UnemploymentDescription;
+            existingCustomer.HasLoan = customerToEdit.HasLoan;
+            existingCustomer.IDPhotoUrl = customerToEdit.IDPhotoUrl;
+
+            await JSRuntime.InvokeVoidAsync("alert", $"Customer {existingCustomer.Name} has been updated successfully!");
+        }
+
+        CloseEditModal();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
