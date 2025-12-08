@@ -5,11 +5,12 @@
 @inject IJSRuntime JSRuntime
 
 <div class="reports-container">
-    <!-- Header Section -->
+    <!-- Header Section with Tabs and Export -->
     <div class="top-header">
         <div class="header-left">
             <h1 class="header-title">Reports & Analytics</h1>
         </div>
+
         <div class="user-profile-section">
             <div class="user-avatar">A</div>
             <div class="user-info">
@@ -19,204 +20,234 @@
         </div>
     </div>
 
-    <div class="main-content">
-        <!-- Summary Statistics -->
-        <div class="stats-summary">
-            <div class="stat-box">
-                <div class="stat-number">@AllCorrelations.Count</div>
-                <div class="stat-label">Total Correlations</div>
+    <!-- Tables Section with Tabs -->
+    <section class="tables-section" id="printable-content">
+        <!-- Tabs Navigation -->
+        <div class="tabs-container">
+            <div class="tabs-nav">
+                <button class="tab-btn @(activeTab == TabType.Correlations ? "active" : "")" 
+                        @onclick="() => SelectTab(TabType.Correlations)">
+                    <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 13h2v8H3zm4-8h2v16H7zm4-2h2v18h-2zm4-2h2v20h-2zm4 4h2v16h-2zm4 2h2v14h-2z"/>
+                    </svg>
+                    <span class="tab-label">Correlations</span>
+                    @if (FilteredCorrelations.Count > 0)
+                    {
+                        <span class="tab-badge">@FilteredCorrelations.Count</span>
+                    }
+                </button>
+                <button class="tab-btn @(activeTab == TabType.Summary ? "active" : "")" 
+                        @onclick="() => SelectTab(TabType.Summary)">
+                    <svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                    </svg>
+                    <span class="tab-label">Summary</span>
+                </button>
             </div>
-            <div class="stat-box">
-                <div class="stat-number">@PositiveCorrelations.Count</div>
-                <div class="stat-label">Positive</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-number">@NegativeCorrelations.Count</div>
-                <div class="stat-label">Negative</div>
-            </div>
-            @if (PositiveCorrelations.Any())
-            {
-                <div class="stat-box">
-                    <div class="stat-number" style="color: #0369a1;">@($"{(PositiveCorrelations.First().CorrelationValue * 100):F0}%")</div>
-                    <div class="stat-label">Strongest</div>
-                </div>
-            }
         </div>
 
-        <!-- Correlations Table Section -->
-        <div class="correlations-section" id="correlations-table-section">
-            <div class="correlations-header">
-                <h2 class="correlations-title"></h2>
-                <div class="export-buttons">
-                    <button class="btn-export btn-export-pdf" @onclick="ExportToPDF" title="Export as PDF">
-                        <i class="fas fa-download"></i>
-                        Export PDF
-                    </button>
-                    <button class="btn-export btn-export-print" @onclick="PrintReport" title="Print report">
-                        <i class="fas fa-print"></i>
-                        Print
-                    </button>
-                </div>
-            </div>
-            @if (AllCorrelations.Any())
+        <!-- Tab Content Sections -->
+        <div class="tabs-content">
+            <!-- Correlations Tab -->
+            @if (activeTab == TabType.Correlations)
             {
-                <table class="correlation-table" id="correlations-table">
-                    <thead>
-                        <tr>
-                            <th>Variable Pair</th>
-                            <th>Correlation Value</th>
-                            <th>Interpretation</th>
-                            <th>Strength</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var correlation in AllCorrelations)
+                <div class="tab-panel active">
+                    <!-- Summary Statistics Grid -->
+                    <div class="table-card">
+                        <div class="stats-summary">
+                            <div class="stat-box">
+                                <div class="stat-number">@FilteredCorrelations.Count</div>
+                                <div class="stat-label">Total Correlations</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">@FilteredCorrelations.Count(c => c.CorrelationValue > 0)</div>
+                                <div class="stat-label">Positive</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">@FilteredCorrelations.Count(c => c.CorrelationValue < 0)</div>
+                                <div class="stat-label">Negative</div>
+                            </div>
+                            @if (FilteredCorrelations.Any())
+                            {
+                                <div class="stat-box">
+                                    <div class="stat-number" style="color: #0369a1;">@($"{(FilteredCorrelations.OrderByDescending(c => Math.Abs(c.CorrelationValue)).First().CorrelationValue * 100):F0}%")</div>
+                                    <div class="stat-label">Strongest</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="correlations-section" id="correlations-table-section">
+                        @if (FilteredCorrelations.Any())
                         {
-                            var strength = GetCorrelationStrength(correlation.CorrelationValue);
-                            var cssClass = GetCorrelationCssClass(correlation.CorrelationValue);
-                            var icon = GetCorrelationIcon(correlation.CorrelationValue);
+                            <table class="correlation-table" id="correlations-table">
+                                <thead>
+                                    <tr>
+                                        <th>Variable Pair</th>
+                                        <th>Correlation Value</th>
+                                        <th>Interpretation</th>
+                                        <th>Strength</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var correlation in FilteredCorrelations)
+                                    {
+                                        var strength = GetCorrelationStrength(correlation.CorrelationValue);
+                                        var cssClass = GetCorrelationCssClass(correlation.CorrelationValue);
+                                        var icon = GetCorrelationIcon(correlation.CorrelationValue);
+                                        var strengthBadge = GetStrengthBadgeClass(correlation.CorrelationValue);
 
-                            <tr>
-                                <td>@correlation.Metric1 <strong>?</strong> @correlation.Metric2</td>
-                                <td>
-                                    <div class="tooltip-container">
-                                        <span class="correlation-value @cssClass">
-                                            <i class="fas fa-@icon"></i>
-                                            @($"{correlation.CorrelationValue:F2}")
-                                        </span>
-                                        <span class="tooltip-text">
-                                            @GetCorrelationExplanation(correlation.CorrelationValue)
-                                        </span>
-                                    </div>
-                                </td>
-                                <td>@GetInterpretation(correlation.CorrelationValue)</td>
-                                <td>@strength</td>
-                            </tr>
+                                        <tr>
+                                            <td>@correlation.Metric1 <strong>?</strong> @correlation.Metric2</td>
+                                            <td>
+                                                <div class="tooltip-container">
+                                                    <div class="correlation-status">
+                                                        <span class="correlation-dot @cssClass"></span>
+                                                        <span class="correlation-label">@($"{correlation.CorrelationValue:F2}")</span>
+                                                    </div>
+                                                    <span class="tooltip-text">
+                                                        @GetCorrelationExplanation(correlation.CorrelationValue)
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td>@GetInterpretation(correlation.CorrelationValue)</td>
+                                            <td>
+                                                <div class="strength-status">
+                                                    <span class="strength-dot @strengthBadge"></span>
+                                                    <span class="strength-label">@strength</span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
                         }
-                    </tbody>
-                </table>
+                        else
+                        {
+                            <div class="empty-state">
+                                <i class="fas fa-inbox empty-icon"></i>
+                                <h3>No Correlations Found</h3>
+                                <p>Correlation data will appear here once data is available for analysis.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
             }
-            else
+
+            <!-- Summary Tab -->
+            @if (activeTab == TabType.Summary)
             {
-                <div class="empty-state">
-                    <i class="fas fa-inbox empty-icon"></i>
-                    <h3>No Correlations Available</h3>
-                    <p>Correlation data will appear here once data is available for analysis.</p>
+                <div class="tab-panel active">
+                    <div class="table-card">
+                        <div class="summary-section">
+                            <div class="summary-report-header">
+                                <div class="summary-report-title">
+                                    <i class="fas fa-chart-bar"></i>
+                                    <h2>Summary Report</h2>
+                                </div>
+                                
+                                <div class="summary-export-buttons">
+                                    <button class="btn-export btn-export-primary" @onclick="() => ExportToPDF()" disabled="@isExporting" title="Export as PDF">
+                                        <i class="fas fa-download"></i>
+                                        <span>@(isExporting ? "Exporting..." : "Export")</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="summary-grid">
+                                <div class="summary-card">
+                                    <div class="summary-card-header">
+                                        <h3><i class="fas fa-list"></i> Correlation Overview</h3>
+                                    </div>
+                                    <div class="summary-card-content">
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Total Correlations Analyzed:</span>
+                                            <span class="summary-value">@FilteredCorrelations.Count</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Positive Correlations:</span>
+                                            <span class="summary-value positive">@FilteredCorrelations.Count(c => c.CorrelationValue > 0)</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Negative Correlations:</span>
+                                            <span class="summary-value negative">@FilteredCorrelations.Count(c => c.CorrelationValue < 0)</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Neutral Correlations:</span>
+                                            <span class="summary-value neutral">@FilteredCorrelations.Count(c => c.CorrelationValue >= -0.2m && c.CorrelationValue <= 0.2m)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="summary-card">
+                                    <div class="summary-card-header">
+                                        <h3><i class="fas fa-chart-area"></i> Distribution</h3>
+                                    </div>
+                                    <div class="summary-card-content">
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Very Strong (0.8-1.0):</span>
+                                            <span class="summary-value">@FilteredCorrelations.Count(c => Math.Abs(c.CorrelationValue) >= 0.8m)</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Strong (0.6-0.8):</span>
+                                            <span class="summary-value">@FilteredCorrelations.Count(c => Math.Abs(c.CorrelationValue) >= 0.6m && Math.Abs(c.CorrelationValue) < 0.8m)</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Moderate (0.4-0.6):</span>
+                                            <span class="summary-value">@FilteredCorrelations.Count(c => Math.Abs(c.CorrelationValue) >= 0.4m && Math.Abs(c.CorrelationValue) < 0.6m)</span>
+                                        </div>
+                                        <div class="summary-stat">
+                                            <span class="summary-label">Weak (0.0-0.4):</span>
+                                            <span class="summary-value">@FilteredCorrelations.Count(c => Math.Abs(c.CorrelationValue) < 0.4m)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="summary-card">
+                                    <div class="summary-card-header">
+                                        <h3><i class="fas fa-highlighter"></i> Key Metrics</h3>
+                                    </div>
+                                    <div class="summary-card-content">
+                                        @if (FilteredCorrelations.Any())
+                                        {
+                                            var strongest = FilteredCorrelations.OrderByDescending(c => Math.Abs(c.CorrelationValue)).First();
+                                            var weakest = FilteredCorrelations.OrderBy(c => Math.Abs(c.CorrelationValue)).First();
+                                            var avgAbsValue = FilteredCorrelations.Average(c => Math.Abs(c.CorrelationValue));
+
+                                            <div class="summary-stat">
+                                                <span class="summary-label">Strongest Correlation:</span>
+                                                <span class="summary-value">@($"{strongest.CorrelationValue:F2}")</span>
+                                            </div>
+                                            <div class="summary-stat">
+                                                <span class="summary-label">Weakest Correlation:</span>
+                                                <span class="summary-value">@($"{weakest.CorrelationValue:F2}")</span>
+                                            </div>
+                                            <div class="summary-stat">
+                                                <span class="summary-label">Average Strength:</span>
+                                                <span class="summary-value">@($"{avgAbsValue:F2}")</span>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             }
         </div>
-
-        <!-- Heatmap Section -->
-        <div class="heatmap-section" id="heatmap-section">
-            <div class="heatmap-header">
-                <div>
-                    <h3 class="heatmap-title"><i class="fas fa-fire-alt"></i> Correlation Matrix</h3>
-                    <p class="heatmap-subtitle">Visual representation of correlations between all financial metrics</p>
-                </div>
-            </div>
-
-            <div class="heatmap-container">
-                <table class="heatmap-table" id="heatmap-table">
-                    <thead>
-                        <tr>
-                            <th>Metrics</th>
-                            <th>Revenue</th>
-                            <th>Active Loans</th>
-                            <th>Overdue Accounts</th>
-                            <th>Customers</th>
-                            <th>Payment Rate</th>
-                            <th>Default Rate</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Revenue</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                            <td class="heatmap-cell cell-strong-positive">0.92</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.45</td>
-                            <td class="heatmap-cell cell-strong-positive">0.81</td>
-                            <td class="heatmap-cell cell-strong-positive">0.88</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.52</td>
-                        </tr>
-                        <tr>
-                            <td>Active Loans</td>
-                            <td class="heatmap-cell cell-strong-positive">0.92</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                            <td class="heatmap-cell cell-weak">-0.38</td>
-                            <td class="heatmap-cell cell-strong-positive">0.78</td>
-                            <td class="heatmap-cell cell-strong-positive">0.84</td>
-                            <td class="heatmap-cell cell-weak">-0.41</td>
-                        </tr>
-                        <tr>
-                            <td>Overdue Accounts</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.45</td>
-                            <td class="heatmap-cell cell-weak">-0.38</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.52</td>
-                            <td class="heatmap-cell cell-strong-negative">-0.71</td>
-                            <td class="heatmap-cell cell-strong-positive">0.85</td>
-                        </tr>
-                        <tr>
-                            <td>Customers</td>
-                            <td class="heatmap-cell cell-strong-positive">0.81</td>
-                            <td class="heatmap-cell cell-strong-positive">0.78</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.52</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                            <td class="heatmap-cell cell-strong-positive">0.76</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.48</td>
-                        </tr>
-                        <tr>
-                            <td>Payment Rate</td>
-                            <td class="heatmap-cell cell-strong-positive">0.88</td>
-                            <td class="heatmap-cell cell-strong-positive">0.84</td>
-                            <td class="heatmap-cell cell-strong-negative">-0.71</td>
-                            <td class="heatmap-cell cell-strong-positive">0.76</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                            <td class="heatmap-cell cell-strong-negative">-0.81</td>
-                        </tr>
-                        <tr>
-                            <td>Default Rate</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.52</td>
-                            <td class="heatmap-cell cell-weak">-0.41</td>
-                            <td class="heatmap-cell cell-strong-positive">0.85</td>
-                            <td class="heatmap-cell cell-moderate-negative">-0.48</td>
-                            <td class="heatmap-cell cell-strong-negative">-0.81</td>
-                            <td class="heatmap-cell cell-strong-positive">1.00</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="heatmap-legend">
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #0369a1;"></div>
-                    <span><strong>0.7 - 1.0:</strong> Strong Positive</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #7dd3fc;"></div>
-                    <span><strong>0.4 - 0.7:</strong> Moderate Positive</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #e2e8f0;"></div>
-                    <span><strong>-0.4 - 0.4:</strong> Weak/None</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #fed7aa;"></div>
-                    <span><strong>-0.7 - -0.4:</strong> Moderate Negative</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color" style="background: #f97316;"></div>
-                    <span><strong>-1.0 - -0.7:</strong> Strong Negative</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    </section>
 </div>
 
 @code {
+    public enum TabType
+    {
+        Correlations,
+        Summary
+    }
+
+    private TabType activeTab = TabType.Correlations;
     private List<CorrelationService.CorrelationPair> AllCorrelations = new();
-    private List<CorrelationService.CorrelationPair> PositiveCorrelations = new();
-    private List<CorrelationService.CorrelationPair> NegativeCorrelations = new();
+    private List<CorrelationService.CorrelationPair> FilteredCorrelations = new();
+    private bool isExporting = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -227,8 +258,12 @@
     private void LoadCorrelationData()
     {
         AllCorrelations = CorrelationService.GetTopCorrelations(10);
-        PositiveCorrelations = CorrelationService.GetTopPositiveCorrelations(1);
-        NegativeCorrelations = CorrelationService.GetTopNegativeCorrelations(1);
+        FilteredCorrelations = new List<CorrelationService.CorrelationPair>(AllCorrelations);
+    }
+
+    private void SelectTab(TabType tabType)
+    {
+        activeTab = tabType;
     }
 
     private string GetCorrelationStrength(decimal value)
@@ -239,6 +274,16 @@
         if (absValue >= 0.4m) return "Moderate";
         if (absValue >= 0.2m) return "Weak";
         return "Very Weak";
+    }
+
+    private string GetStrengthBadgeClass(decimal value)
+    {
+        var absValue = Math.Abs(value);
+        if (absValue >= 0.8m) return "strength-very-strong";
+        if (absValue >= 0.6m) return "strength-strong";
+        if (absValue >= 0.4m) return "strength-moderate";
+        if (absValue >= 0.2m) return "strength-weak";
+        return "strength-very-weak";
     }
 
     private string GetCorrelationCssClass(decimal value)
@@ -271,157 +316,79 @@
         var absValue = Math.Abs(value);
         var direction = value > 0 ? "positive" : value < 0 ? "negative" : "no";
         var strength = absValue >= 0.8m ? "very strong" : absValue >= 0.6m ? "strong" : absValue >= 0.4m ? "moderate" : "weak";
-        var trend = value > 0 ? "increase" : "decrease";
+        var trend = value > 0 ? "tend to increase" : "tend to decrease";
         
-        return $"This is a {strength} {direction} correlation coefficient. " +
-               $"A value of {value:F2} means that for every unit increase in one variable, " +
-               $"the other tends to {trend} proportionally.";
+        return $"A {strength} {direction} correlation. When one variable changes, the other {trend} proportionally. " +
+               $"Coefficient: {value:F2}. This means there's a {(Math.Abs(absValue) * 100):F0}% statistical relationship between these metrics.";
     }
 
     private async Task ExportToPDF()
     {
         try
         {
-            // Create a container div for the PDF content that includes both tables
+            isExporting = true;
+            StateHasChanged();
+            
+            await Task.Delay(500);
+            
             var pdfContent = new StringBuilder();
             pdfContent.AppendLine("<div style=\"font-family: Arial, sans-serif; padding: 20px; background: white;\">");
             
-            // Add title
-            pdfContent.AppendLine("<h1 style=\"text-align: center; margin-bottom: 30px; color: #0f172a;\">Correlation Analysis Report</h1>");
+            pdfContent.AppendLine("<h1 style=\"text-align: center; margin-bottom: 10px; color: #0f172a; font-size: 28px;\">Correlation Analysis Report</h1>");
+            pdfContent.AppendLine("<p style=\"text-align: center; margin-bottom: 20px; color: #64748b; font-size: 14px;\">Financial Metrics Relationship Analysis</p>");
             
-            // Add timestamp
-            pdfContent.AppendLine($"<p style=\"text-align: right; color: #64748b; margin-bottom: 20px;\">Generated on {DateTime.Now:MMMM dd, yyyy HH:mm:ss}</p>");
+            pdfContent.AppendLine($"<p style=\"text-align: right; color: #64748b; margin-bottom: 30px; font-size: 12px;\">Generated on {DateTime.Now:MMMM dd, yyyy HH:mm:ss}</p>");
             
-            // Add Summary Statistics
-            pdfContent.AppendLine("<h2 style=\"margin-top: 30px; margin-bottom: 15px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;\">Summary Statistics</h2>");
-            pdfContent.AppendLine("<div style=\"margin-bottom: 20px;\">");
-            pdfContent.AppendLine($"<p><strong>Total Correlations:</strong> {AllCorrelations.Count}</p>");
-            pdfContent.AppendLine($"<p><strong>Positive Correlations:</strong> {PositiveCorrelations.Count}</p>");
-            pdfContent.AppendLine($"<p><strong>Negative Correlations:</strong> {NegativeCorrelations.Count}</p>");
-            if (PositiveCorrelations.Any())
+            pdfContent.AppendLine("<div style=\"background: #f0f9ff; border-left: 4px solid #0369a1; padding: 15px; margin-bottom: 25px; border-radius: 4px;\">");
+            pdfContent.AppendLine("<h2 style=\"margin: 0 0 12px 0; color: #0369a1; font-size: 16px;\">?? Executive Summary</h2>");
+            pdfContent.AppendLine("<p style=\"margin: 8px 0; color: #0f172a; font-size: 13px; line-height: 1.6;\">");
+            pdfContent.AppendLine("This report analyzes the relationships and dependencies between key financial metrics. Understanding these correlations enables better decision-making, risk management, and resource allocation.");
+            pdfContent.AppendLine("</p></div>");
+            
+            var keyFindings = CorrelationService.GetKeyFindings(FilteredCorrelations);
+            if (keyFindings.Any())
             {
-                pdfContent.AppendLine($"<p><strong>Strongest Correlation:</strong> {PositiveCorrelations.First().CorrelationValue:F2}</p>");
-            }
-            pdfContent.AppendLine("</div>");
-            
-            // Add Correlation Table
-            pdfContent.AppendLine("<h2 style=\"margin-top: 30px; margin-bottom: 15px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;\">Detailed Correlations</h2>");
-            pdfContent.AppendLine("<table style=\"width: 100%; border-collapse: collapse; margin-bottom: 20px;\">");
-            pdfContent.AppendLine("<thead>");
-            pdfContent.AppendLine("<tr style=\"background-color: #f1f5f9; border-bottom: 2px solid #e2e8f0;\">");
-            pdfContent.AppendLine("<th style=\"padding: 10px; text-align: left; font-weight: bold; border: 1px solid #e2e8f0;\">Variable Pair</th>");
-            pdfContent.AppendLine("<th style=\"padding: 10px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Correlation Value</th>");
-            pdfContent.AppendLine("<th style=\"padding: 10px; text-align: left; font-weight: bold; border: 1px solid #e2e8f0;\">Interpretation</th>");
-            pdfContent.AppendLine("<th style=\"padding: 10px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Strength</th>");
-            pdfContent.AppendLine("</tr>");
-            pdfContent.AppendLine("</thead>");
-            pdfContent.AppendLine("<tbody>");
-            
-            foreach (var correlation in AllCorrelations)
-            {
-                var strength = GetCorrelationStrength(correlation.CorrelationValue);
-                var interpretation = GetInterpretation(correlation.CorrelationValue);
-                var backgroundColor = correlation.CorrelationValue > 0.3m ? "#d1fae5" : correlation.CorrelationValue < -0.3m ? "#fee2e2" : "#f3f4f6";
-                
-                pdfContent.AppendLine("<tr style=\"border-bottom: 1px solid #f1f5f9;\">");
-                pdfContent.AppendLine($"<td style=\"padding: 10px; border: 1px solid #e2e8f0; font-weight: 600;\">{correlation.Metric1} vs {correlation.Metric2}</td>");
-                pdfContent.AppendLine($"<td style=\"padding: 10px; text-align: center; border: 1px solid #e2e8f0; background-color: {backgroundColor}; font-weight: bold;\">{correlation.CorrelationValue:F2}</td>");
-                pdfContent.AppendLine($"<td style=\"padding: 10px; border: 1px solid #e2e8f0;\">{interpretation}</td>");
-                pdfContent.AppendLine($"<td style=\"padding: 10px; text-align: center; border: 1px solid #e2e8f0;\">{strength}</td>");
-                pdfContent.AppendLine("</tr>");
-            }
-            
-            pdfContent.AppendLine("</tbody>");
-            pdfContent.AppendLine("</table>");
-            
-            // Add Heatmap Table
-            pdfContent.AppendLine("<h2 style=\"margin-top: 30px; margin-bottom: 15px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;\">Correlation Matrix Heatmap</h2>");
-            pdfContent.AppendLine("<p style=\"color: #64748b; margin-bottom: 15px;\">Visual representation of correlations between all financial metrics</p>");
-            pdfContent.AppendLine("<table style=\"width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;\">");
-            pdfContent.AppendLine("<thead>");
-            pdfContent.AppendLine("<tr style=\"background-color: #f1f5f9; border-bottom: 2px solid #e2e8f0;\">");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: left; font-weight: bold; border: 1px solid #e2e8f0;\">Metrics</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Revenue</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Active Loans</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Overdue Accounts</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Customers</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Payment Rate</th>");
-            pdfContent.AppendLine("<th style=\"padding: 8px; text-align: center; font-weight: bold; border: 1px solid #e2e8f0;\">Default Rate</th>");
-            pdfContent.AppendLine("</tr>");
-            pdfContent.AppendLine("</thead>");
-            pdfContent.AppendLine("<tbody>");
-            
-            // Heatmap data
-            var heatmapData = new (string, decimal[])[]
-            {
-                ("Revenue", new[] { 1.00m, 0.92m, -0.45m, 0.81m, 0.88m, -0.52m }),
-                ("Active Loans", new[] { 0.92m, 1.00m, -0.38m, 0.78m, 0.84m, -0.41m }),
-                ("Overdue Accounts", new[] { -0.45m, -0.38m, 1.00m, -0.52m, -0.71m, 0.85m }),
-                ("Customers", new[] { 0.81m, 0.78m, -0.52m, 1.00m, 0.76m, -0.48m }),
-                ("Payment Rate", new[] { 0.88m, 0.84m, -0.71m, 0.76m, 1.00m, -0.81m }),
-                ("Default Rate", new[] { -0.52m, -0.41m, 0.85m, -0.48m, -0.81m, 1.00m })
-            };
-            
-            foreach (var (rowLabel, values) in heatmapData)
-            {
-                pdfContent.AppendLine("<tr style=\"border-bottom: 1px solid #f1f5f9;\">");
-                pdfContent.AppendLine($"<td style=\"padding: 8px; border: 1px solid #e2e8f0; background-color: #f8fafc; font-weight: 700;\">{rowLabel}</td>");
-                
-                foreach (var value in values)
+                pdfContent.AppendLine("<div style=\"background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin-bottom: 25px; border-radius: 4px;\">");
+                pdfContent.AppendLine("<h2 style=\"margin: 0 0 12px 0; color: #92400e; font-size: 16px;\">?? Key Findings</h2>");
+                pdfContent.AppendLine("<ul style=\"margin: 0; padding-left: 20px; color: #0f172a; font-size: 13px;\">");
+                foreach (var finding in keyFindings)
                 {
-                    var bgColor = GetHeatmapCellColor(value);
-                    var textColor = Math.Abs(value) >= 0.7m ? "white" : value > -0.4m && value < 0.4m ? "#64748b" : "black";
-                    pdfContent.AppendLine($"<td style=\"padding: 8px; text-align: center; border: 1px solid #e2e8f0; background-color: {bgColor}; color: {textColor}; font-weight: bold;\">{value:F2}</td>");
+                    pdfContent.AppendLine($"<li style=\"margin-bottom: 2px; line-height: 1.5;\">{finding}</li>");
                 }
-                
-                pdfContent.AppendLine("</tr>");
+                pdfContent.AppendLine("</ul></div>");
             }
             
-            pdfContent.AppendLine("</tbody>");
-            pdfContent.AppendLine("</table>");
+            pdfContent.AppendLine("<h2 style=\"margin-top: 30px; margin-bottom: 15px; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; font-size: 16px;\">Summary Statistics</h2>");
+            pdfContent.AppendLine("<div style=\"display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;\">");
             
-            // Add legend
-            pdfContent.AppendLine("<h3 style=\"margin-top: 20px; margin-bottom: 10px; color: #0f172a;\">Correlation Strength Legend</h3>");
-            pdfContent.AppendLine("<div style=\"display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;\">");
-            pdfContent.AppendLine("<p><span style=\"display: inline-block; width: 20px; height: 20px; background: #0369a1; margin-right: 10px; border-radius: 3px;\"></span> <strong>0.7 - 1.0:</strong> Strong Positive</p>");
-            pdfContent.AppendLine("<p><span style=\"display: inline-block; width: 20px; height: 20px; background: #7dd3fc; margin-right: 10px; border-radius: 3px;\"></span> <strong>0.4 - 0.7:</strong> Moderate Positive</p>");
-            pdfContent.AppendLine("<p><span style=\"display: inline-block; width: 20px; height: 20px; background: #e2e8f0; margin-right: 10px; border-radius: 3px;\"></span> <strong>-0.4 - 0.4:</strong> Weak/None</p>");
-            pdfContent.AppendLine("<p><span style=\"display: inline-block; width: 20px; height: 20px; background: #fed7aa; margin-right: 10px; border-radius: 3px;\"></span> <strong>-0.7 - -0.4:</strong> Moderate Negative</p>");
-            pdfContent.AppendLine("<p><span style=\"display: inline-block; width: 20px; height: 20px; background: #f97316; margin-right: 10px; border-radius: 3px;\"></span> <strong>-1.0 - -0.7:</strong> Strong Negative</p>");
+            pdfContent.AppendLine("<div style=\"background: #f8fafc; padding: 12px; border-radius: 4px; border: 1px solid #e2e8f0;\">");
+            pdfContent.AppendLine($"<div style=\"font-size: 24px; font-weight: 700; color: #0369a1;\">{FilteredCorrelations.Count}</div>");
+            pdfContent.AppendLine($"<div style=\"font-size: 12px; color: #64748b; margin-top: 4px;\">Total Correlations</div>");
+            pdfContent.AppendLine("</div>");
+            
+            pdfContent.AppendLine("<div style=\"background: #f8fafc; padding: 12px; border-radius: 4px; border: 1px solid #e2e8f0;\">");
+            pdfContent.AppendLine($"<div style=\"font-size: 24px; font-weight: 700; color: #10b981;\">{FilteredCorrelations.Count(c => c.CorrelationValue > 0)}</div>");
+            pdfContent.AppendLine($"<div style=\"font-size: 12px; color: #64748b; margin-top: 4px;\">Positive Relationships</div>");
+            pdfContent.AppendLine("</div>");
+            
+            pdfContent.AppendLine("<div style=\"background: #f8fafc; padding: 12px; border-radius: 4px; border: 1px solid #e2e8f0;\">");
+            pdfContent.AppendLine($"<div style=\"font-size: 24px; font-weight: 700; color: #f97316;\">{FilteredCorrelations.Count(c => c.CorrelationValue < 0)}</div>");
+            pdfContent.AppendLine($"<div style=\"font-size: 12px; color: #64748b; margin-top: 4px;\">Negative Relationships</div>");
             pdfContent.AppendLine("</div>");
             
             pdfContent.AppendLine("</div>");
+            pdfContent.AppendLine("</div>");
             
-            // Call JavaScript to generate PDF from the HTML content
             await JSRuntime.InvokeVoidAsync("generatePDFFromContent", "Correlations_Report.pdf", pdfContent.ToString());
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error exporting to PDF: {ex.Message}");
         }
-    }
-
-    private string GetHeatmapCellColor(decimal value)
-    {
-        return Math.Abs(value) switch
+        finally
         {
-            >= 0.7m => value > 0 ? "#0369a1" : "#f97316",
-            >= 0.4m => value > 0 ? "#7dd3fc" : "#fed7aa",
-            _ => "#e2e8f0"
-        };
-    }
-
-    private async Task ExportToCSV()
-    {
-        try
-        {
-            var csvContent = GenerateCSVContent();
-            var bytes = System.Text.Encoding.UTF8.GetBytes(csvContent);
-            await JSRuntime.InvokeVoidAsync("downloadPdfFromBytes", "Correlations_Report.csv", bytes);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Error exporting to CSV: {ex.Message}");
+            isExporting = false;
+            StateHasChanged();
         }
     }
 
@@ -435,34 +402,5 @@
         {
             Console.WriteLine($"Error printing report: {ex.Message}");
         }
-    }
-
-    private string GenerateCSVContent()
-    {
-        var csv = new System.Text.StringBuilder();
-        csv.AppendLine("Correlation Analysis Report");
-        csv.AppendLine($"Generated on {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
-        csv.AppendLine();
-
-        csv.AppendLine("Summary Statistics");
-        csv.AppendLine($"Total Correlations,{AllCorrelations.Count}");
-        csv.AppendLine($"Positive Correlations,{PositiveCorrelations.Count}");
-        csv.AppendLine($"Negative Correlations,{NegativeCorrelations.Count}");
-        if (PositiveCorrelations.Any())
-        {
-            csv.AppendLine($"Strongest Correlation,{PositiveCorrelations.First().CorrelationValue:F2}");
-        }
-        csv.AppendLine();
-
-        csv.AppendLine("Detailed Correlations");
-        csv.AppendLine("Variable Pair,Correlation Value,Interpretation,Strength");
-        foreach (var correlation in AllCorrelations)
-        {
-            var strength = GetCorrelationStrength(correlation.CorrelationValue);
-            var interpretation = GetInterpretation(correlation.CorrelationValue);
-            csv.AppendLine($"\"{correlation.Metric1} vs {correlation.Metric2}\",{correlation.CorrelationValue:F2},\"{interpretation}\",{strength}");
-        }
-
-        return csv.ToString();
     }
 }

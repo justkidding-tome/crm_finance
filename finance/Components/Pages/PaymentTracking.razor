@@ -1,4 +1,4 @@
-@page "/payment-tracking"
+﻿@page "/payment-tracking"
 @using System.ComponentModel.DataAnnotations
 @using finance.Services
 @inject PaymentService PaymentService
@@ -199,9 +199,9 @@
                                                     <td data-label="Customer">
                                                         <strong>@customer</strong>
                                                     </td>
-                                                    <td data-label="Loan Amount">?@loanAmount.ToString("N2")</td>
-                                                    <td data-label="Amount Paid" class="amount-success">?@paidAmount.ToString("N2")</td>
-                                                    <td data-label="Remaining Balance" class="amount-danger">?@remaining.ToString("N2")</td>
+                                                    <td data-label="Loan Amount">₱@loanAmount.ToString("N2")</td>
+                                                    <td data-label="Amount Paid" class="amount-success">₱@paidAmount.ToString("N2")</td>
+                                                    <td data-label="Remaining Balance" class="amount-danger">₱@remaining.ToString("N2")</td>
                                                     <td data-label="Payment Progress">
                                                         <div class="progress-container">
                                                             <div class="progress-bar">
@@ -240,7 +240,7 @@
                                             <div class="payment-item">
                                                 <span class="col-customer">@payment.CustomerName</span>
                                                 <span class="col-date">@payment.Date.ToString("MMM dd, yyyy")</span>
-                                                <span class="col-amount">?@payment.Amount.ToString("N2")</span>
+                                                <span class="col-amount">₱@payment.Amount.ToString("N2")</span>
                                                 <span class="col-method">@payment.Method</span>
                                                 <span class="col-reference">@payment.Reference</span>
                                                 <span class="col-admin">@(string.IsNullOrEmpty(payment.AdminName) ? "N/A" : payment.AdminName)</span>

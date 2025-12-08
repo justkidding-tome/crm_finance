@@ -1044,6 +1044,7 @@
     .filter-controls {
         flex-direction: row;
         width: 100%;
+        align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
     }
@@ -1051,7 +1052,8 @@
     .filter-select {
         flex: 1;
         min-width: auto;
-        padding-bottom:2px;
+        height: 40px;
+        padding: 0.75rem 1rem;
     }
 
     .btn-export {
